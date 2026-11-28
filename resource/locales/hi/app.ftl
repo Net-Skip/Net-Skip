@@ -1,5 +1,5 @@
 # Copyright © The Daybrite Project
-# SPDX-License-Identifier: GPL-2.0-or-later
+# SPDX-License-Identifier: CC-BY-SA-4.0
 #
 # All app-owned UI text. Settings and About labels come from Day's catalog.
 app_title = Net Skip

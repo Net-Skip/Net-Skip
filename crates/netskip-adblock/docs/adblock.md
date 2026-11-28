@@ -1,6 +1,6 @@
 <!--
 Copyright © The Daybrite Project
-SPDX-License-Identifier: GPL-2.0-or-later
+SPDX-License-Identifier: CC-BY-SA-4.0
 -->
 
 # Ad and tracker blocking guide

@@ -1,6 +1,6 @@
 <!--
 Copyright © The Daybrite Project
-SPDX-License-Identifier: GPL-2.0-or-later
+SPDX-License-Identifier: CC-BY-SA-4.0
 -->
 
 # Net Skip
@@ -74,6 +74,8 @@ under `resource/vectors/` other than `app_mark.svg` are
 
 Net Skip is published by [The App Fair Project](https://appfair.org).
 # Net-Skip
+
+Original artwork and other app-owned resources, including translations, icons, audio, and data, are licensed under [Creative Commons Attribution-ShareAlike 4.0 International](https://creativecommons.org/licenses/by-sa/4.0/) (`CC-BY-SA-4.0`). Third-party resources retain their own licenses and attribution.
 
 ## Release dependency policy
 

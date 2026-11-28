@@ -1,6 +1,6 @@
 <!--
 Copyright © The Daybrite Project
-SPDX-License-Identifier: GPL-2.0-or-later
+SPDX-License-Identifier: CC-BY-SA-4.0
 -->
 
 # Fixture web pages
@@ -93,7 +93,7 @@ reads well with every ad hidden.
 
 All names, places, stories, recipes, brands and advertisers on these sites are invented. The
 illustrations, icons and the two JPEGs were drawn or generated for these fixtures and are
-original work under the same license.
+original work licensed under [Creative Commons Attribution-ShareAlike 4.0 International](https://creativecommons.org/licenses/by-sa/4.0/).
 
 ## Added filter list (lists.example)
 

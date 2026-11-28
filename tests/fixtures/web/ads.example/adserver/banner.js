@@ -1,4 +1,4 @@
-// Copyright © The Daybrite Project · SPDX-License-Identifier: GPL-2.0-or-later
+// Copyright © The Daybrite Project · SPDX-License-Identifier: CC-BY-SA-4.0
 // A pretend ad server script. It records that it ran and fills the leaderboard slot.
 (function () {
   (window.__loaded = window.__loaded || []).push('ads-banner');

@@ -1,4 +1,4 @@
-// Copyright © The Daybrite Project · SPDX-License-Identifier: GPL-2.0-or-later
+// Copyright © The Daybrite Project · SPDX-License-Identifier: CC-BY-SA-4.0
 // A pretend analytics script. It only records that it ran.
 (function () {
   (window.__loaded = window.__loaded || []).push('analytics-ga');
