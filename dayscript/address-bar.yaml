@@ -45,6 +45,8 @@ flow:
   - assert_value: { id: address, value: "example.com", only_on: [macos-appkit, linux, windows] }
   # A search: the engine's suggestions follow the typed text, and the bar shows the terms.
   - focus: { id: address }
+  # After Escape, wait for the desktop field to restore its editable URL before typing.
+  - assert_value: { id: address, value: "https://example.com/news/", only_on: [macos-appkit, linux, windows] }
   - input: { id: address, text: "harbor" }
   - wait_for: { id: "suggestion:2" }
   - screenshot: suggestions
