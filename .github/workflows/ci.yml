@@ -9,10 +9,8 @@
 # favicons come from tests/fixtures/web/ and no run depends on the network.
 name: "Net-Skip"
 
-# A push or a pull request builds against day's main branch, so a change there that breaks this
-# app shows up before it is released. The nightly run builds against the newest
-# day release. Version tags use the checked-in crates.io lock unchanged. A manual run
-# tests published releases too, unless `day-main` is ticked.
+# Day-appfair.toml selects the shared workflow's App Fair defaults. Pushes, pull requests
+# and releases build the checked-in lock. Nightly runs test newly published Day crates.
 on:
   push:
     branches: ["**"]
@@ -27,7 +25,7 @@ on:
   workflow_dispatch:
     inputs:
       day-main:
-        description: Build against day's main branch instead of the newest release
+        description: Test compatibility with the Day main branch
         type: boolean
         default: false
 
@@ -60,10 +58,6 @@ jobs:
       targets: all
       target-packages: |
         windows-winui: webview2-runtime
-      day-deps: ${{ startsWith(github.ref, 'refs/tags/') && 'release' || inputs.day-main && 'main' || 'auto' }}
-      # Formatting and the unit tests of both crates (the model's rules and the app's store,
-      # fixtures, favicons and scripts) before any target builds.
-      preflight-checks: fmt test
       scripts: auto
       launch-env: NETSKIP_FIXTURES=1 NETSKIP_MEMORY_LIBRARY=1 NETSKIP_BLOCKING=aggressive
       # The behavioral suites run once per device; the walkthrough, which captures the store
