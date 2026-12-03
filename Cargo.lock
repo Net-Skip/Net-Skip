@@ -566,9 +566,9 @@ checksum = "2c8cb46437df8eb9edca8a702ae0f24b0fb55a17104d7b80b8d80b5e1bbbff3e"
 
 [[package]]
 name = "day-piece-appfair"
-version = "0.1.0"
+version = "0.1.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5fe9dc1c3908809157d1218d2324cc742c0f35e6e03742e3ad72da0900bd7144"
+checksum = "0fabc5d55c80ca41638c7053454e31aac417d614ccbe0f943c33d797ad1bc23e"
 dependencies = [
  "day-app",
  "day-build",
@@ -673,9 +673,9 @@ dependencies = [
 
 [[package]]
 name = "day-piece-webview"
-version = "0.5.3"
+version = "0.6.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c37c872ec1bcce236cb4f0a96f1bd1ce580ebf6d98541db77c069692e76cf355"
+checksum = "4bda0f80f04ede2fad262e3ae1bced468077386dd39dc96d45f1d99aeb4e4f49"
 dependencies = [
  "block2",
  "cc",
@@ -683,6 +683,7 @@ dependencies = [
  "day-bridge",
  "day-build",
  "day-core",
+ "day-localization-ui",
  "day-pieces",
  "day-platform-android",
  "day-reactive",
