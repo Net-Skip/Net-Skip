@@ -13,6 +13,6 @@ updates:
     groups:
       day-crates:
         patterns: ["day-*"]
-      other-crates:
+      dependencies:
         patterns: ["*"]
         exclude-patterns: ["day-*"]
