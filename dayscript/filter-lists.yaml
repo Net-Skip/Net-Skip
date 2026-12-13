@@ -16,6 +16,9 @@ flow:
   - wait_for: { id: filter_lists }
   - tap: { id: filter_lists }
   - wait_for: { id: "filter_list:easylist" }
+  - assert_missing: { id: "filter_list:easylist-germany" }
+  - scroll_to: { id: regional_lists }
+  - tap: { id: regional_lists }
   # Aggressive's lists are on, a regional list is off.
   - assert_value: { id: "filter_list:easylist", value: true }
   - assert_value: { id: "filter_list:easylist-cookie", value: true }

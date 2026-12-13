@@ -754,14 +754,26 @@ pub fn filter_lists_page() -> impl Piece {
             )
             .spacing(12.0),))
             .title(res::str::blocking_lists_general()),
-            section((column(
-                builtin_lists(true)
-                    .into_iter()
-                    .map(|source| list_row(source, false))
-                    .collect::<Vec<_>>(),
+            disclosure_group(
+                || {
+                    let enabled = global_level().sources();
+                    let count = builtin_lists(true)
+                        .iter()
+                        .filter(|source| enabled.contains(&source.id))
+                        .count();
+                    res::str::blocking_lists_regional(count as i64).format()
+                },
+                || {
+                    column(
+                        builtin_lists(true)
+                            .into_iter()
+                            .map(|source| list_row(source, false))
+                            .collect::<Vec<_>>(),
+                    )
+                    .spacing(12.0)
+                },
             )
-            .spacing(12.0),))
-            .title(res::str::blocking_lists_regional()),
+            .id(day::id!(regional_lists)),
             section((
                 switch(
                     || {

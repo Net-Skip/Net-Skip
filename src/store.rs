@@ -33,7 +33,8 @@ pub const CANDIDATE_LIMIT: usize = 300;
 #[derive(Model, Clone, Default, PartialEq, Debug)]
 #[model(table = "history")]
 pub struct HistoryPage {
-    #[model(id)]
+    /// Handed out by the library and never reused, so a cleared page's id never names another.
+    #[model(id, auto)]
     pub id: u64,
     /// The page's address without its fragment ([`address::history_key`]).
     #[model(unique)]
@@ -52,7 +53,8 @@ pub struct HistoryPage {
 #[derive(Model, Clone, Default, PartialEq, Debug)]
 #[model(table = "bookmarks")]
 pub struct Bookmark {
-    #[model(id)]
+    /// Handed out by the library and never reused.
+    #[model(id, auto)]
     pub id: u64,
     #[model(index)]
     pub url: String,
@@ -137,28 +139,10 @@ pub fn open(driver: Sqlite) -> Result<ModelContainer, DbError> {
     Ok(db)
 }
 
-fn next_id<M: Model>(db: &ModelContainer, table: &str) -> Result<u64, DbError> {
-    let last = db
-        .query_raw::<M>(
-            format!("SELECT id FROM {table} ORDER BY id DESC LIMIT 1"),
-            Vec::new(),
-            &[table],
-        )
-        .try_ids()?;
-    Ok(last.first().map(|id| id.handle() + 1).unwrap_or(1))
-}
-
 // --- history -------------------------------------------------------------------------------
 
-fn page_by_url(db: &ModelContainer, url: &str) -> Result<Option<HistoryPage>, DbError> {
-    Ok(db
-        .query::<HistoryPage>()
-        .filter(HistoryPage::url().eq(url.to_string()))
-        .limit(1)
-        .live()
-        .try_collect()?
-        .into_iter()
-        .next())
+fn page_by_url(db: &ModelContainer, url: &str) -> Result<Option<Elem<HistoryPage>>, DbError> {
+    db.find_by::<HistoryPage>(HistoryPage::url().eq(url.to_string()))
 }
 
 /// Record a visit to `url` (already a history key) at `now`. A repeat visit counts up and moves
@@ -171,34 +155,28 @@ pub fn record_visit(
     now: i64,
 ) -> Result<u64, DbError> {
     let id = match page_by_url(db, url)? {
-        Some(page) => {
-            if let Some(row) = db.try_get::<HistoryPage>(page.id)? {
-                row.visits().write(page.visits + 1);
-                if typed {
-                    row.typed().write(page.typed + 1);
-                }
-                row.last_visit().write(now);
-                if let Some(t) = title
-                    && t != page.title
-                {
-                    row.title().write(t.to_string());
-                }
+        Some(row) => {
+            row.visits().write(row.visits().peek() + 1);
+            if typed {
+                row.typed().write(row.typed().peek() + 1);
             }
-            page.id
+            row.last_visit().write(now);
+            if let Some(t) = title {
+                row.title().write_if_changed(t.to_string());
+            }
+            row.key()
         }
-        None => {
-            let id = next_id::<HistoryPage>(db, "history")?;
-            db.insert(HistoryPage {
-                id,
+        None => db
+            .insert_auto(HistoryPage {
                 url: url.to_string(),
                 title: title.unwrap_or_default().to_string(),
                 visits: 1,
                 typed: i64::from(typed),
                 last_visit: now,
                 first_visit: now,
-            });
-            id
-        }
+                ..Default::default()
+            })?
+            .handle(),
     };
     db.save()?;
     Ok(id)
@@ -210,11 +188,8 @@ pub fn set_title(db: &ModelContainer, url: &str, title: &str) -> Result<(), DbEr
     if title.is_empty() {
         return Ok(());
     }
-    if let Some(page) = page_by_url(db, url)?
-        && page.title != title
-        && let Some(row) = db.try_get::<HistoryPage>(page.id)?
-    {
-        row.title().write(title.to_string());
+    if let Some(row) = page_by_url(db, url)? {
+        row.title().write_if_changed(title.to_string());
     }
     db.save()
 }
@@ -240,28 +215,22 @@ pub fn history(
 
 /// Remove these pages from history.
 pub fn delete_pages(db: &ModelContainer, ids: &[u64]) -> Result<(), DbError> {
-    for id in ids {
-        db.delete::<HistoryPage>(*id)?;
-    }
+    db.delete_all::<HistoryPage>(ids.iter().copied())?;
     db.save()
 }
 
 /// Remove every page last visited at or after `since` (everything, for `None`). Returns how
 /// many pages went.
 pub fn clear_history(db: &ModelContainer, since: Option<i64>) -> Result<usize, DbError> {
-    let ids = match since {
+    let n = match since {
         Some(since) => db
             .query::<HistoryPage>()
             .filter(HistoryPage::last_visit().ge(since))
-            .live()
-            .try_ids()?,
-        None => db.query::<HistoryPage>().live().try_ids()?,
+            .delete()?,
+        None => db.clear::<HistoryPage>()?,
     };
-    for id in &ids {
-        db.delete::<HistoryPage>(*id)?;
-    }
     db.save()?;
-    Ok(ids.len())
+    Ok(n)
 }
 
 // --- completion ----------------------------------------------------------------------------
@@ -317,7 +286,6 @@ pub fn recent_candidates(db: &ModelContainer, limit: usize) -> Result<Vec<Candid
         .query::<HistoryPage>()
         .sort(HistoryPage::last_visit().desc())
         .limit(limit)
-        .live()
         .try_collect()?;
     let marks = bookmarks(db)?;
     Ok(merge(pages, marks))
@@ -361,7 +329,6 @@ fn merge(pages: Vec<HistoryPage>, marks: Vec<Bookmark>) -> Vec<Candidate> {
 pub fn bookmarks(db: &ModelContainer) -> Result<Vec<Bookmark>, DbError> {
     db.query::<Bookmark>()
         .sort(Bookmark::position().asc())
-        .live()
         .try_collect()
 }
 
@@ -379,24 +346,26 @@ pub fn add_bookmark(db: &ModelContainer, url: &str, title: &str, now: i64) -> Re
     if let Some(existing) = bookmark_for(db, url)? {
         return Ok(existing.id);
     }
-    let all = bookmarks(db)?;
-    let id = next_id::<Bookmark>(db, "bookmarks")?;
-    db.insert(Bookmark {
-        id,
+    let last = db
+        .query::<Bookmark>()
+        .sort(Bookmark::position().desc())
+        .try_first()?;
+    let id = db.insert_auto(Bookmark {
         url: url.to_string(),
         title: title.trim().to_string(),
-        position: all.last().map(|b| b.position + 1).unwrap_or(0),
+        position: last.map_or(0, |b| b.position + 1),
         added: now,
-    });
+        ..Default::default()
+    })?;
     db.save()?;
-    Ok(id)
+    Ok(id.handle())
 }
 
 /// Rename a bookmark or change its address.
 pub fn edit_bookmark(db: &ModelContainer, id: u64, title: &str, url: &str) -> Result<(), DbError> {
     if let Some(row) = db.try_get::<Bookmark>(id)? {
-        row.title().write(title.trim().to_string());
-        row.url().write(url.trim().to_string());
+        row.title().write_if_changed(title.trim().to_string());
+        row.url().write_if_changed(url.trim().to_string());
     }
     db.save()
 }
@@ -511,10 +480,24 @@ mod tests {
             .map(|p| p.url)
             .collect();
         assert_eq!(left, ["https://old.example/"]);
+        let newest = history(&db, "", 10).unwrap()[0].id;
         assert_eq!(clear_history(&db, None).unwrap(), 1);
         assert!(history(&db, "", 10).unwrap().is_empty());
-        // Ids keep growing after a clear.
-        assert!(record_visit(&db, "https://x.example/", None, false, NOW).unwrap() >= 1);
+        // Ids keep growing after a clear: a cleared page's id is never handed to another page.
+        assert!(record_visit(&db, "https://x.example/", None, false, NOW).unwrap() > newest);
+    }
+
+    #[test]
+    fn removed_bookmark_ids_are_not_reused() {
+        let db = memory();
+        add_bookmark(&db, "https://a.example/", "A", NOW).unwrap();
+        let b = add_bookmark(&db, "https://b.example/", "B", NOW).unwrap();
+        remove_bookmark(&db, b).unwrap();
+        let c = add_bookmark(&db, "https://c.example/", "C", NOW).unwrap();
+        assert!(
+            c > b,
+            "the removed bookmark's id {b} was handed out again as {c}"
+        );
     }
 
     #[test]
