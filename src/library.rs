@@ -388,7 +388,7 @@ pub fn library_page(browser: Browser, pane: Pane) -> impl Piece {
             editing.set(false);
         },
     );
-    nav_stack(path, root.id(day::id!(library_page)))
+    let page = nav_stack(path, root.id(day::id!(library_page)))
         .title(move || match selected.get() {
             0 => res::str::bookmarks().format(),
             1 => res::str::history().format(),
@@ -430,8 +430,10 @@ pub fn library_page(browser: Browser, pane: Pane) -> impl Piece {
                 );
             }
             items
-        })
-        .grow(Dimension::Both)
+        });
+    #[cfg(feature = "material")]
+    let page = page.tweak(crate::native::settle_library_sheet);
+    page.grow(Dimension::Both)
 }
 
 /// Safari's Clear History choices, as the platform's action sheet: the last hour, today,

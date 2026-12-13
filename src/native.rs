@@ -1,10 +1,53 @@
 // Copyright © The Daybrite Project
 // SPDX-License-Identifier: GPL-2.0-or-later
 //! Per-platform touches Day's portable pieces leave to the app (https://daybrite.dev/docs/reference/tweaks):
-//! the address field drawn without its own frame, so the rounded bar around it is the one shape
-//! the user sees, as in Safari and Chrome.
+//! the address field's appearance and the Android library sheet's initial layout.
 
 use day::prelude::*;
+
+/// A Day 0.8.1 Android sheet can finish its first layout with a child still marked
+/// for layout and its parent clear. RecyclerView updates then stop at that child,
+/// leaving populated history and bookmark lists blank.
+#[cfg(feature = "material")]
+pub fn settle_library_sheet(node: day::RNode) {
+    // Android delivers the frame callback before layout. Post once to run after it.
+    day::frame::request(move |_| {
+        day::reactive::on_main(move || {
+            day_toolkit_material::ext::with_native(node, |view, _, env| {
+                day_toolkit_material::java_in(env, |env| forward_layout_request(env, view));
+            });
+        });
+    })
+    .in_scope();
+}
+
+#[cfg(feature = "material")]
+fn forward_layout_request(
+    env: &mut jni::Env,
+    view: &jni::objects::JObject,
+) -> jni::errors::Result<()> {
+    use jni::{jni_sig, jni_str};
+
+    let mut child = env.new_local_ref(view)?;
+    let parent_sig = jni_sig!("()Landroid/view/ViewParent;");
+    let requested = jni_str!("isLayoutRequested");
+    let flag = jni_sig!("()Z");
+    loop {
+        let parent = env
+            .call_method(&child, jni_str!("getParent"), &parent_sig, &[])?
+            .l()?;
+        if parent.is_null() || !env.is_instance_of(&parent, jni_str!("android/view/View"))? {
+            break;
+        }
+        if env.call_method(&child, requested, &flag, &[])?.z()?
+            && !env.call_method(&parent, requested, &flag, &[])?.z()?
+        {
+            env.call_method(&child, jni_str!("requestLayout"), jni_sig!("()V"), &[])?;
+        }
+        child = parent;
+    }
+    Ok(())
+}
 
 /// Native look adjustments for the address bar's text field.
 pub trait AddressFieldLook: Decorate + Sized {
