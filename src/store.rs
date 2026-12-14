@@ -346,14 +346,14 @@ pub fn add_bookmark(db: &ModelContainer, url: &str, title: &str, now: i64) -> Re
     if let Some(existing) = bookmark_for(db, url)? {
         return Ok(existing.id);
     }
-    let last = db
+    let position = db
         .query::<Bookmark>()
-        .sort(Bookmark::position().desc())
-        .try_first()?;
+        .max(Bookmark::position())?
+        .map_or(0, |p| p + 1);
     let id = db.insert_auto(Bookmark {
         url: url.to_string(),
         title: title.trim().to_string(),
-        position: last.map_or(0, |b| b.position + 1),
+        position,
         added: now,
         ..Default::default()
     })?;
