@@ -2205,7 +2205,7 @@ dependencies = [
 
 [[package]]
 name = "net-skip"
-version = "2.1.2"
+version = "2.1.3"
 dependencies = [
  "day-app",
  "day-build",
