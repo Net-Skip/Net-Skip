@@ -257,9 +257,6 @@ error_crashed_message = ページに問題が起きたため、閉じられま�
 error_other_title = このページを開けません
 error_other_message = Net Skipは“{ $host }”のページを開けませんでした。
 try_again = やり直す
-visit_anyway = このWebサイトを閲覧
-visit_anyway_title = このWebサイトを閲覧しますか？
-visit_anyway_message = “{ $host }”への接続はプライベートではなくなります。
 
 ## The user agent setting
 settings_websites = Webサイト
@@ -276,3 +273,27 @@ permission_microphone = Net Skipは、許可した場合に閲覧中のウェブ
 permission_location_when_in_use = Net Skipは、許可した場合に閲覧中のウェブサイトに地図、近隣の検索結果、天気情報などの位置情報機能を提供するために位置情報を使用します。
 permission_motion = Net Skipは、許可した場合に閲覧中のウェブサイトがデバイスの動きや傾きに反応するインタラクティブな体験を提供できるよう、モーションおよび方向データを使用します。
 permission_NSSpeechRecognitionUsageDescription = Net Skipは、URLや検索クエリ、フォームへの入力をタイピングの代わりに音声で行えるよう、音声認識を使用します。
+
+## Page and tab actions
+search_tabs = タブを検索
+open_private = プライベートタブで開く
+open_image = 画像を新しいタブで開く
+save_image = 画像を保存
+force_reload = キャッシュを使わずに再読み込み
+print_page = プリント…
+save_pdf = PDFとして保存…
+print_failed = ページをプリントまたは書き出しできませんでした。
+edit_bookmark = ブックマークを編集
+bookmark_name = 名前
+bookmark_address = アドレス
+save_bookmark = 保存
+bookmark_invalid = 有効なウェブアドレスを入力してください。
+bookmark_duplicate = このアドレスはすでにブックマークされています。
+bookmark_failed = ブックマークを保存できませんでした。
+data_cleared = Webサイトデータを消去しました。
+clear_failed = Webサイトデータを消去できませんでした。
+allow = 許可
+allow_camera = { $origin } にカメラの使用を許可しますか？
+allow_microphone = { $origin } にマイクの使用を許可しますか？
+allow_media = { $origin } にカメラとマイクの使用を許可しますか？
+media_retry = 許可したら、このページでもう一度お試しください。再読み込みすると許可は失効します。

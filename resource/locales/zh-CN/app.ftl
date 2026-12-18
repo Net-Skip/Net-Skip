@@ -257,9 +257,6 @@ error_crashed_message = 页面出现问题，已被关闭。
 error_other_title = 无法打开此页面
 error_other_message = Net Skip 无法打开“{ $host }”上的页面。
 try_again = 重试
-visit_anyway = 仍然访问网站
-visit_anyway_title = 访问此网站？
-visit_anyway_message = 你与“{ $host }”的连接将不是私密的。
 
 ## The user agent setting
 settings_websites = 网站
@@ -276,3 +273,27 @@ permission_microphone = Net Skip 需要访问你的麦克风，以便你访问�
 permission_location_when_in_use = Net Skip 使用你的位置为你访问的网站提供基于位置的功能，例如在你授权后提供地图、本地搜索结果和天气信息。
 permission_motion = Net Skip 使用动作和方向数据，以便你访问的网站在你授权后可提供能响应设备移动和倾斜的互动体验。
 permission_NSSpeechRecognitionUsageDescription = Net Skip 使用语音识别，以便你无需键入即可通过语音输入网址、搜索词和表单内容。
+
+## Page and tab actions
+search_tabs = 搜索标签页
+open_private = 在无痕标签页中打开
+open_image = 在新标签页中打开图片
+save_image = 保存图片
+force_reload = 忽略缓存并重新加载
+print_page = 打印…
+save_pdf = 另存为 PDF…
+print_failed = 无法打印或导出此页面。
+edit_bookmark = 编辑书签
+bookmark_name = 名称
+bookmark_address = 地址
+save_bookmark = 保存
+bookmark_invalid = 请输入有效的网址。
+bookmark_duplicate = 该网址已添加到书签。
+bookmark_failed = 无法保存书签。
+data_cleared = 已清除网站数据。
+clear_failed = 无法清除网站数据。
+allow = 允许
+allow_camera = 允许 { $origin } 使用摄像头吗？
+allow_microphone = 允许 { $origin } 使用麦克风吗？
+allow_media = 允许 { $origin } 使用摄像头和麦克风吗？
+media_retry = 允许后，请在此页面上重试。重新加载页面后，授权将失效。

@@ -129,6 +129,9 @@ pub fn normalize(bytes: &[u8]) -> Option<Vec<u8>> {
 
 /// After a page loads: show its site's icon in the tab, fetching it when it is not cached.
 pub fn load(tab: Tab, page_url: &str, info_json: &str) {
+    if tab.private {
+        return;
+    }
     let Some(site) = address::site(page_url) else {
         tab.icon.set(None);
         return;
@@ -138,6 +141,7 @@ pub fn load(tab: Tab, page_url: &str, info_json: &str) {
         return;
     }
     let urls = candidates(page_url, info_json);
+    let page_url = page_url.to_owned();
     day::task(async move {
         for url in urls {
             let request =
@@ -151,6 +155,9 @@ pub fn load(tab: Tab, page_url: &str, info_json: &str) {
             let Some(png) = normalize(&response.body) else {
                 continue;
             };
+            if tab.location.try_get().is_none() || tab.url_untracked() != page_url {
+                return;
+            }
             write_disk(&site, &png);
             let icon = Icon(Rc::from(png));
             CACHE.with(|c| c.borrow_mut().insert(site.clone(), Some(icon.clone())));

@@ -1,0 +1,33 @@
+# Copyright © The Daybrite Project
+# SPDX-License-Identifier: GPL-2.0-or-later
+#
+# Use a disposable dev profile with tests/server/duties_server.py. This test clears
+# that profile's website data. Cookie names and values are synthetic fixtures.
+name: privacy
+description: Keep a private tab isolated and actually remove a regular tab's cookie.
+flow:
+  - wait_for: { id: address }
+  - focus: { id: address }
+  - input: { id: address, text: "http://127.0.0.1:8765/" }
+  - submit: { id: address }
+  - web_eval: { id: "page:1", script: "document.title", text: "Duties server", timeout_secs: 30 }
+  - web_eval: { id: "page:1", script: "document.cookie='ns_test=regular; Path=/'; String(document.cookie.includes('ns_test=regular'))", text: "true" }
+  - menu: { id: menu_new_private_tab, skip_on: [android] }
+  - wait_for: { id: private_explainer, skip_on: [android] }
+  - input: { id: address, text: "http://127.0.0.1:8765/", skip_on: [android] }
+  - submit: { id: address, skip_on: [android] }
+  - web_eval: { id: "page:2", script: "document.title", text: "Duties server", timeout_secs: 30, skip_on: [android] }
+  - web_eval: { id: "page:2", script: "String(document.cookie.includes('ns_test='))", text: "false", skip_on: [android] }
+  - web_eval: { id: "page:2", script: "document.cookie='ns_test=private; Path=/'; String(document.cookie.includes('ns_test=private'))", text: "true", skip_on: [android] }
+  - menu: { id: menu_close_tab, skip_on: [android] }
+  - web_eval: { id: "page:1", script: "String(document.cookie.includes('ns_test=regular'))", text: "true" }
+  - navigate: { route: "settings/privacy" }
+  - wait_for: { id: clear_website_data }
+  - tap: { id: clear_website_data }
+  - assert_presented: {}
+  - respond: { button: 1 }
+  - assert_presented: { title: "Website data cleared." }
+  - respond: { button: 0 }
+  - toolbar: { item: settings_done, only_on: [ios, android] }
+  - web_eval: { id: "page:1", script: "document.title", text: "Duties server", timeout_secs: 30 }
+  - web_eval: { id: "page:1", script: "String(document.cookie.includes('ns_test='))", text: "false" }

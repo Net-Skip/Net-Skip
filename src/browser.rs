@@ -90,6 +90,7 @@ pub struct Tab {
     pub back: Trigger,
     pub forward: Trigger,
     pub reload: Trigger,
+    pub force_reload: Trigger,
     pub stop: Trigger,
     pub js: JsHandle,
     /// Bumped whenever a load starts or ends, so the page-state poll restarts.
@@ -111,9 +112,8 @@ pub struct Tab {
     pub used: Signal<i64>,
     /// When the page's process last ended (ms), to tell one crash from a page that keeps crashing.
     pub crashed_at: Signal<i64>,
-    /// The `http://` address the user typed, while its upgrade to HTTPS loads: where to go
-    /// when the site turns out to have no HTTPS.
-    pub http_fallback: Signal<Option<String>>,
+    /// The last successful top-level load. A pending address alone never earns a lock.
+    pub loaded_url: Signal<String>,
 }
 
 impl Tab {
@@ -129,6 +129,20 @@ impl Tab {
     /// Whether a page is showing rather than the start page or a blank view.
     pub fn has_page(self) -> bool {
         !self.start.get() && !is_blank(&self.location.get())
+    }
+
+    pub fn secure(self) -> bool {
+        self.has_page()
+            && !self.loading()
+            && self.error.with(Option::is_none)
+            && self.loaded_url.get() == self.url()
+            && address::is_secure(&self.url())
+    }
+
+    pub fn force_reload(self) {
+        if self.has_page() && !self.loading() && self.error.with(Option::is_none) {
+            self.force_reload.notify();
+        }
     }
 
     /// The tab's title for the strip and the overview: the page title, its site, or New Tab.
@@ -159,7 +173,7 @@ impl Tab {
             self.find.open.set(false);
             self.error.set(None);
             self.restore_scroll.set(0.0);
-            self.http_fallback.set(None);
+            self.loaded_url.set(String::new());
             self.location.set(physical);
             self.progress
                 .set(self.progress.get_untracked().report(true, 0.0));
@@ -252,6 +266,7 @@ impl Tab {
         batch(|| {
             self.restore_scroll.set(self.scroll.get_untracked().offset);
             self.has_view.set(false);
+            self.loaded_url.set(String::new());
             self.can_back.set(false);
             self.can_forward.set(false);
             self.find.open.set(false);
@@ -294,10 +309,16 @@ impl Tab {
     pub fn set_zoom(self, percent: i64) {
         let percent = percent.clamp(50, 300);
         self.zoom.set(percent);
-        if let Some(site) = address::site(&self.url_untracked()) {
+        if !self.private
+            && let Some(site) = address::site(&self.url_untracked())
+        {
             settings::remember_site_zoom(&site, percent);
         }
     }
+}
+
+pub fn private_supported() -> bool {
+    day_piece_webview::private_browsing_support() != Support::Unsupported
 }
 
 /// Whether the web view shows nothing yet.
@@ -349,6 +370,7 @@ pub struct Browser {
     run: Signal<Rc<RefCell<OpenerRun<u64>>>>,
     /// The tab overview (the grid of tabs) is showing.
     pub overview: Signal<bool>,
+    pub clearing: Signal<bool>,
     /// The library (bookmarks and history) is showing, on this tab of it.
     pub library: Signal<Option<library::Pane>>,
     /// The sign-in sheet is showing, for the server in `sign_in_request`.
@@ -372,6 +394,7 @@ impl Ambient for Browser {
             viewed: Signal::new(HashMap::new()),
             run: Signal::new(Rc::new(RefCell::new(OpenerRun::new()))),
             overview: Signal::new(false),
+            clearing: Signal::new(false),
             library: Signal::new(None),
             sign_in: Signal::new(None),
             sign_in_request: Signal::new(None),
@@ -546,9 +569,17 @@ impl Browser {
             .collect()
     }
 
-    /// The pages open in tabs, for the suggestion list's Switch to Tab rows.
-    fn open_urls(self) -> Vec<String> {
-        untrack(|| self.all().iter().map(|t| t.url()).collect())
+    /// Never suggest a tab in another privacy mode, the current tab, or a hidden start page.
+    fn other_tabs(self) -> Vec<Tab> {
+        let Some(current) = self.current_untracked() else {
+            return Vec::new();
+        };
+        untrack(|| {
+            self.all()
+                .into_iter()
+                .filter(|t| t.id != current.id && t.private == current.private && t.has_page())
+                .collect()
+        })
     }
 
     /// Open a tab on `url` (the start page for an empty one). A tab opened from another
@@ -635,6 +666,9 @@ impl Browser {
     /// A new tab: the start page, or the home page when one is set. The address bar takes
     /// focus so the user can type straight away.
     pub fn new_tab(self, private: bool) {
+        if private && !private_supported() {
+            return;
+        }
         let private =
             private || untrack(|| self.current().is_some_and(|t| t.private) && self.overview.get());
         self.open("", true, private, None);
@@ -658,7 +692,8 @@ impl Browser {
                     tab.private,
                 );
                 if kept {
-                    self.closed_count.update(|n| *n += 1);
+                    self.closed_count
+                        .set(self.closed.get_untracked().borrow().len());
                 }
             }
         }
@@ -783,6 +818,11 @@ impl Browser {
 
     /// Load `url` in the selected tab, or a new one when there is none.
     pub fn load_in_current(self, url: &str, typed: bool) {
+        // New tabs focus the bar. Opening a Favorite or a library entry must
+        // dismiss the keyboard and restore the navigation controls as well.
+        if self.omnibox.focused.get_untracked() {
+            self.omnibox.end_editing(self);
+        }
         if address::is_system_url(url) {
             open_url(url);
             return;
@@ -824,13 +864,6 @@ impl Browser {
                     url.clone()
                 };
                 self.load_in_current(&upgraded, typed);
-                // A site with no HTTPS still opens: the address as typed loads if the
-                // upgraded one fails (`load_failed`).
-                if upgraded != url
-                    && let Some(tab) = self.current_untracked()
-                {
-                    tab.http_fallback.set(Some(url));
-                }
             }
             Input::Search(terms) => {
                 let url = untrack(settings::engine).query_url(&terms);
@@ -906,19 +939,7 @@ impl Browser {
             "load failed ({:?}, {}): {}",
             error.kind, error.code, error.description
         );
-        // The address was typed as http:// and upgraded: the site has no working HTTPS, so
-        // load what was typed.
-        let no_https = matches!(
-            error.kind,
-            LoadErrorKind::Connection
-                | LoadErrorKind::Secure
-                | LoadErrorKind::Certificate
-                | LoadErrorKind::Timeout
-        );
-        if no_https && let Some(plain) = tab.http_fallback.get_untracked() {
-            tab.load(&plain);
-            return;
-        }
+        // A failed upgrade must leave the error visible. Never retry over plaintext.
         batch(|| {
             tab.error.set(Some(PageError {
                 kind: PageErrorKind::Load(error.kind),
@@ -937,17 +958,37 @@ impl Browser {
         self.open(&url, !background, opener.private, Some(opener.id));
     }
 
-    /// Clear cookies, caches and storage in the browser's profiles.
+    /// A short-lived default-profile view performs the clear, even from a private or blank tab.
     pub fn clear_website_data(self) {
-        crate::favicons::clear();
-        if let Some(tab) = self.current_untracked() {
-            let js = tab.js;
-            day::task(async move {
-                if let Err(e) = js.clear_data().await {
-                    warn!("clearing website data failed: {e}");
-                }
-            });
+        if !self.clearing.get_untracked() {
+            self.clearing.set(true);
         }
+    }
+
+    pub fn finish_clearing(self, cleared: bool) {
+        self.clearing.set(false);
+        // Qt replaces every page in the cleared profile, even if deleting a
+        // file failed. Keep tab addresses and rebuild those views on demand.
+        #[cfg(feature = "qt")]
+        for tab in self.live.get_untracked().values().filter(|t| !t.private) {
+            tab.unload();
+        }
+        let message = if cleared {
+            crate::favicons::clear();
+            res::str::data_cleared()
+        } else {
+            res::str::clear_failed()
+        };
+        day::task(async move {
+            alert(message).button(res::str::done(), ()).await;
+            #[cfg(feature = "qt")]
+            if self.live.try_get().is_some()
+                && let Some(tab) = self.current_untracked()
+                && !tab.private
+            {
+                tab.wake();
+            }
+        });
     }
 
     /// The session to save: the open tabs' pages in order and the selected one.
@@ -1062,6 +1103,7 @@ impl Browser {
             back: Trigger::new(),
             forward: Trigger::new(),
             reload: Trigger::new(),
+            force_reload: Trigger::new(),
             stop: Trigger::new(),
             js: JsHandle::new(),
             loads: Signal::new(0),
@@ -1073,7 +1115,7 @@ impl Browser {
             restore_scroll: Signal::new(0.0),
             used: Signal::new(crate::now_ms()),
             crashed_at: Signal::new(i64::MIN / 2),
-            http_fallback: Signal::new(None),
+            loaded_url: Signal::new(String::new()),
         };
         // A new page starts its own count of blocked requests.
         watch(
@@ -1150,6 +1192,7 @@ impl Browser {
         if tab.error.get_untracked().is_some() {
             return;
         }
+        tab.loaded_url.set(tab.url_untracked());
         // A page loaded again after its web view was let go returns to where it was scrolled.
         let scroll = tab.restore_scroll.get_untracked();
         if scroll > 1.0 {
@@ -1180,7 +1223,9 @@ impl Browser {
             if let Some(site) = address::site(&url) {
                 tab.zoom.set(settings::site_zoom(&site));
             }
-            if let Ok(info) = js.eval(scripts::PAGE_INFO).await {
+            if !tab.private
+                && let Ok(info) = js.eval(scripts::PAGE_INFO).await
+            {
                 crate::favicons::load(tab, &url, &info);
             }
             if tab.find.open.get_untracked() {
@@ -1237,7 +1282,7 @@ const OVERVIEW_SNAPSHOT_WAIT_MS: u32 = 400;
 
 /// Whether the tab has a page to picture.
 fn can_snapshot(tab: Tab) -> bool {
-    tab.has_view.get_untracked() && !tab.start.get_untracked()
+    !tab.private && tab.has_view.get_untracked() && !tab.start.get_untracked()
 }
 
 /// Picture the tab's page for the tab grid, in the background.
@@ -1389,10 +1434,8 @@ impl Omnibox {
             self.typed.set(text.clone());
             self.inline.set(None);
             self.highlight.set(None);
-            if text.trim().is_empty() {
-                self.rows.set(Vec::new());
-                self.remote.set(Vec::new());
-            }
+            self.remote.set(Vec::new());
+            self.rows.set(Vec::new());
         });
         if text.trim().is_empty() {
             return;
@@ -1404,7 +1447,7 @@ impl Omnibox {
     fn query(self, browser: Browser, typed: String, complete: bool) {
         let generation = self.generation.get_untracked();
         let q = typed.clone();
-        let terms = typed.trim().to_string();
+        let terms = address::suggestion_terms(&typed);
         // Net Skip Suggestions off: the bar offers no pages from history or bookmarks.
         let local = settings::LIBRARY_SUGGESTIONS.get_untracked();
         let read = store::read(move |db| {
@@ -1445,6 +1488,7 @@ impl Omnibox {
         {
             return;
         }
+        let Some(terms) = terms else { return };
         let Some((url, format)) = untrack(settings::engine).suggestion_url(&terms) else {
             return;
         };
@@ -1473,11 +1517,18 @@ impl Omnibox {
         let inline = self.inline.get_untracked();
         let candidates = self.candidates.get_untracked();
         let remote = self.remote.get_untracked();
+        let tabs: Vec<_> = browser
+            .other_tabs()
+            .into_iter()
+            .map(|t| (t.url_untracked(), t.title.get_untracked()))
+            .collect();
+        let pages = complete::with_open_tabs(&candidates, &tabs);
+        let urls: Vec<_> = tabs.into_iter().map(|(url, _)| url).collect();
         let rows = complete::rows(
             &typed,
             inline.as_ref(),
-            &candidates,
-            &browser.open_urls(),
+            &pages,
+            &urls,
             &remote,
             crate::now_ms(),
             Limits::default(),
@@ -1538,7 +1589,7 @@ impl Omnibox {
             && inline.text == text
         {
             self.end_editing(browser);
-            browser.load_in_current(&inline.url, true);
+            browser.go(Input::Navigate(inline.url), true);
             return;
         }
         let Some(input) = address::classify(&text) else {
@@ -1560,9 +1611,12 @@ impl Omnibox {
                 let key = untrack(|| {
                     let want = address::history_key(&url);
                     browser
-                        .all()
+                        .other_tabs()
                         .into_iter()
-                        .find(|t| address::history_key(&t.url()) == want)
+                        .find(|t| {
+                            t.url() == url
+                                || (want.is_some() && address::history_key(&t.url()) == want)
+                        })
                         .map(|t| t.id.to_string())
                 });
                 match key {
@@ -1572,7 +1626,7 @@ impl Omnibox {
                     None => browser.load_in_current(&url, true),
                 }
             }
-            Row::Page { url, .. } | Row::Visit { url } => browser.load_in_current(&url, true),
+            Row::Page { url, .. } | Row::Visit { url } => browser.go(Input::Navigate(url), true),
             Row::Search { terms, .. } => browser.go(Input::Search(terms), true),
         }
     }

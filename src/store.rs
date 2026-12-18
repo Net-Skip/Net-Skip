@@ -361,13 +361,23 @@ pub fn add_bookmark(db: &ModelContainer, url: &str, title: &str, now: i64) -> Re
     Ok(id.handle())
 }
 
-/// Rename a bookmark or change its address.
-pub fn edit_bookmark(db: &ModelContainer, id: u64, title: &str, url: &str) -> Result<(), DbError> {
-    if let Some(row) = db.try_get::<Bookmark>(id)? {
-        row.title().write_if_changed(title.trim().to_string());
-        row.url().write_if_changed(url.trim().to_string());
+/// Rename or move a bookmark. Return false if another bookmark owns the destination.
+pub fn edit_bookmark(
+    db: &ModelContainer,
+    id: u64,
+    title: &str,
+    url: &str,
+) -> Result<bool, DbError> {
+    if bookmark_for(db, url)?.is_some_and(|other| other.id != id) {
+        return Ok(false);
     }
-    db.save()
+    let row = db
+        .try_get::<Bookmark>(id)?
+        .ok_or_else(|| DbError::driver(format!("bookmark {id} no longer exists")))?;
+    row.title().write_if_changed(title.trim().to_string());
+    row.url().write_if_changed(url.trim().to_string());
+    db.save()?;
+    Ok(true)
 }
 
 pub fn remove_bookmark(db: &ModelContainer, id: u64) -> Result<(), DbError> {
@@ -569,7 +579,9 @@ mod tests {
         assert_eq!(titles(&db), ["C", "A", "B"]);
         move_bookmark(&db, c, 99).unwrap();
         assert_eq!(titles(&db), ["A", "B", "C"]);
-        edit_bookmark(&db, b, "Bee", "https://bee.example/").unwrap();
+        assert!(!edit_bookmark(&db, b, "Duplicate", "https://a.example/#chapter").unwrap());
+        assert_eq!(titles(&db), ["A", "B", "C"]);
+        assert!(edit_bookmark(&db, b, "Bee", "https://bee.example/").unwrap());
         assert_eq!(
             bookmark_for(&db, "https://bee.example/")
                 .unwrap()
@@ -579,6 +591,7 @@ mod tests {
         );
         assert!(bookmark_for(&db, "https://b.example/").unwrap().is_none());
         remove_bookmark(&db, a).unwrap();
+        assert!(edit_bookmark(&db, a, "Removed", "https://removed.example/").is_err());
         assert_eq!(titles(&db), ["Bee", "C"]);
         move_bookmark(&db, 404, 0).unwrap();
     }

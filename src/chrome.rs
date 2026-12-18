@@ -19,10 +19,11 @@ use day_piece_webview::{
 use netskip_model::address;
 use netskip_model::complete::{Row, RowKind};
 
+use crate::browser::private_supported;
 use crate::browser::{Browser, Omnibox, PageError, PageErrorKind, Tab, is_blank, row_text};
 use crate::library::{self, Pane};
 use crate::native::AddressFieldLook;
-use crate::{favicons, fixtures, res, scripts, settings};
+use crate::{favicons, fixtures, page_actions, res, scripts, settings};
 
 /// Whether the window is phone-narrow: Safari's bottom bar instead of the desktop toolbar.
 /// A tracked read.
@@ -72,6 +73,43 @@ pub fn window(browser: Browser) -> impl Piece {
         },
     );
     zstack((
+        // This view is only mounted while clearing. A blank or private tab has no
+        // handle for the persistent profile. Keep the operation out of tab history.
+        when(
+            move || browser.clearing.get(),
+            move || {
+                let js = day_piece_webview::JsHandle::new();
+                let started = Signal::new(false);
+                // This signal belongs to this mount. A deadline from an earlier
+                // attempt can't dismiss a later one.
+                day::task(async move {
+                    day::sleep(30_000).await;
+                    if started.try_get().is_some() {
+                        browser.finish_clearing(false);
+                    }
+                });
+                // Some engines don't navigate when given their initial about:blank.
+                web_view(Signal::new("data:text/html,".to_owned()))
+                    .js(js)
+                    .on_load(move || {
+                        if started.get_untracked() {
+                            return;
+                        }
+                        started.set(true);
+                        day::task(async move {
+                            let result = js.clear_data().await;
+                            if let Err(e) = &result {
+                                error!("clearing website data failed: {e}");
+                            }
+                            if started.try_get().is_some() {
+                                browser.finish_clearing(result.is_ok());
+                            }
+                        });
+                    })
+                    .frame(1.0, 1.0)
+                    .a11y(|a| a.hidden())
+            },
+        ),
         document_tabs(
             browser.tabs,
             res::str::new_tab(),
@@ -322,8 +360,7 @@ fn error_text(error: &PageError) -> (String, String) {
 }
 
 /// The page a tab shows when its page did not load: what went wrong, and Try Again. A
-/// certificate the system does not trust offers Go Back first, and visiting anyway only after
-/// a confirmation.
+/// certificate failure must never grant an exception to other tabs or later requests.
 fn error_page(tab: Tab) -> impl Piece {
     let text = move || tab.error.get().as_ref().map(error_text).unwrap_or_default();
     let certificate = move || {
@@ -331,29 +368,6 @@ fn error_page(tab: Tab) -> impl Piece {
             e.as_ref()
                 .is_some_and(|e| e.kind == PageErrorKind::Load(LoadErrorKind::Certificate))
         })
-    };
-    let visit_anyway = move || {
-        let Some(error) = tab.error.get_untracked() else {
-            return;
-        };
-        let Some(host) = url::Url::parse(&error.url)
-            .ok()
-            .and_then(|u| u.host_str().map(str::to_owned))
-        else {
-            return;
-        };
-        day::task(async move {
-            let visit = confirm(res::str::visit_anyway_title())
-                .message(res::str::visit_anyway_message(host.clone()))
-                .confirm_label(res::str::visit_anyway())
-                .destructive()
-                .await;
-            if visit {
-                // The exception lasts until the app exits and is never stored.
-                day_piece_webview::trust_host(&host);
-                tab.retry();
-            }
-        });
     };
     scroll(
         column((
@@ -366,9 +380,15 @@ fn error_page(tab: Tab) -> impl Piece {
                 .id(day::id!(error_message, tab.id)),
             row((
                 when(certificate, move || {
-                    button(res::str::visit_anyway())
-                        .action(visit_anyway)
-                        .id(day::id!(error_visit_anyway, tab.id))
+                    button(res::str::back())
+                        .action(move || {
+                            if tab.can_go_back() {
+                                tab.go_back();
+                            } else {
+                                tab.start.set(true);
+                            }
+                        })
+                        .id(day::id!(error_back, tab.id))
                 }),
                 button(res::str::try_again())
                     .prominent()
@@ -394,12 +414,11 @@ fn page_view(browser: Browser, tab: Tab) -> impl Piece {
         Some(provider) => web_view(tab.location).resources(provider),
         None => web_view(tab.location),
     };
-    let profile =
-        if tab.private && day_piece_webview::private_browsing_support() != Support::Unsupported {
-            WebProfile::private(format!("netskip-private-{}", tab.id))
-        } else {
-            WebProfile::default()
-        };
+    let profile = if tab.private {
+        WebProfile::private(format!("netskip-private-{}", tab.id))
+    } else {
+        WebProfile::default()
+    };
     // Content blocking: a request filter where the engine asks about each request, the rule
     // lists for the site's level on WebKit, and element hiding everywhere.
     let view = match crate::adblock::filter() {
@@ -419,6 +438,7 @@ fn page_view(browser: Browser, tab: Tab) -> impl Piece {
         .back(tab.back)
         .forward(tab.forward)
         .reload(tab.reload)
+        .force_reload(tab.force_reload)
         .stop(tab.stop)
         .js(tab.js)
         .page_state(tab.page)
@@ -434,8 +454,11 @@ fn page_view(browser: Browser, tab: Tab) -> impl Piece {
             request.url = fixtures::to_logical(&request.url);
             day_piece_webview::present_dialog(request, responder);
         })
+        .on_media_request(page_actions::media_policy(browser, tab))
         .on_auth(move |request, responder| ask_sign_in(browser, request, responder))
-        .on_download(move |request, responder| crate::downloads::offer(browser, request, responder))
+        .on_download(move |request, responder| {
+            crate::downloads::offer(browser, tab.private, request, responder)
+        })
         .on_app_link(move |url| app_link(tab, url))
         // Sites see a browser, not an app's embedded view; Settings can make it another.
         .user_agent(untrack(settings::user_agent))
@@ -446,6 +469,9 @@ fn page_view(browser: Browser, tab: Tab) -> impl Piece {
             res::str::open_in_background_tab(),
             move |req| browser.open_from_page(tab, &req.url, req.background),
         )
+        .web_context_menu(page_actions::context_items(), move |choice| {
+            page_actions::context_action(browser, tab, choice);
+        })
         .id(day::id!(page, tab.id))
         .grow(Dimension::Both)
 }
@@ -486,16 +512,16 @@ fn tab_icon(tab: Tab, size: f64) -> impl Piece {
     switch(
         move || (tab.icon.get(), tab.has_page(), tab.private),
         move |(icon, page, private)| match (icon, page, private) {
-            (Some(icon), true, _) => image(icon.0.to_vec()).frame(size, size).any(),
-            (_, false, true) => vector(res::vectors::incognito)
+            (_, _, true) => vector(res::vectors::incognito)
                 .tint(Color::hex(0x8e8e93))
                 .frame(size, size)
                 .any(),
+            (Some(icon), true, false) => image(icon.0.to_vec()).frame(size, size).any(),
             (_, false, false) => vector(res::vectors::globe)
                 .tint(Color::hex(0x8e8e93))
                 .frame(size, size)
                 .any(),
-            (None, true, _) => label(move || address::monogram(&tab.url()))
+            (None, true, false) => label(move || address::monogram(&tab.url()))
                 .font(Font::System(size * 0.6))
                 .bold()
                 .color(Color::WHITE)
@@ -510,9 +536,33 @@ fn tab_icon(tab: Tab, size: f64) -> impl Piece {
     )
 }
 
-/// A borderless toolbar button with one of the app's own glyphs.
-fn tool_glyph(text: LocalizedText, glyph: VectorName, action: impl Fn() + 'static) -> impl Piece {
-    button(text).image(glyph).icon_only().plain().action(action)
+/// Let the system size each SF Symbol optically, but keep a constant
+/// 32-point pitch (30-point button + 2-point gap) and a generous hit area.
+trait ToolbarLook: Sized {
+    fn toolbar_slot(self) -> Self;
+}
+
+impl<P: Piece> ToolbarLook for Decorated<P> {
+    fn toolbar_slot(self) -> Self {
+        self.apply_if(cfg!(feature = "appkit"), |b| b.frame(30.0, 30.0))
+    }
+}
+
+/// AppKit draws the entire toolbar with SF Symbols, including the book and
+/// overlapping squares. Other toolkits keep the existing bundled artwork.
+fn tool_glyph(
+    text: LocalizedText,
+    symbol: Symbol,
+    glyph: VectorName,
+    action: impl Fn() + 'static,
+) -> impl Piece {
+    let control = button(text);
+    let control = if cfg!(feature = "appkit") {
+        control.icon(symbol)
+    } else {
+        control.image(glyph)
+    };
+    control.icon_only().plain().action(action)
 }
 
 /// The thin progress line: the accent color across the share of the load done.
@@ -612,11 +662,7 @@ fn address_input(browser: Browser) -> impl Piece {
 
 fn address_field(browser: Browser) -> impl Piece {
     let omnibox = browser.omnibox;
-    let secure = move || {
-        browser
-            .current()
-            .is_some_and(|t| t.has_page() && address::is_secure(&t.url()))
-    };
+    let secure = move || browser.current().is_some_and(|t| t.secure());
     let leading = switch(
         move || (omnibox.focused.get(), secure()),
         move |(editing, secure)| match (editing, secure) {
@@ -814,7 +860,8 @@ fn toolbar(browser: Browser) -> impl Piece {
                     t.go_back();
                 }
             })
-            .id(day::id!(back)),
+            .id(day::id!(back))
+            .toolbar_slot(),
         button(res::str::forward())
             .icon(Symbol::Forward)
             .icon_only()
@@ -825,13 +872,15 @@ fn toolbar(browser: Browser) -> impl Piece {
                     t.go_forward();
                 }
             })
-            .id(day::id!(forward)),
+            .id(day::id!(forward))
+            .toolbar_slot(),
         button(res::str::home())
             .icon(Symbol::Home)
             .icon_only()
             .plain()
             .action(move || browser.go_home())
-            .id(day::id!(home)),
+            .id(day::id!(home))
+            .toolbar_slot(),
         address_field(browser)
             .max_width(820.0)
             .aligned(Alignment::Center)
@@ -855,7 +904,8 @@ fn toolbar(browser: Browser) -> impl Piece {
         .plain()
         .enabled(move || current().is_some_and(|t| t.has_page()))
         .action(move || bookmark_current(browser))
-        .id(day::id!(bookmark)),
+        .id(day::id!(bookmark))
+        .toolbar_slot(),
         button(res::str::share())
             .icon(Symbol::Share)
             .icon_only()
@@ -865,30 +915,39 @@ fn toolbar(browser: Browser) -> impl Piece {
                     && day::share_support() != Support::Unsupported
             })
             .action(move || share_current(browser))
-            .id(day::id!(share)),
+            .id(day::id!(share))
+            .toolbar_slot(),
         tool_glyph(
             res::str::show_library(),
+            Symbol::Book,
             res::vectors::bookmarks,
             move || browser.library.set(Some(Pane::Bookmarks)),
         )
-        .id(day::id!(library)),
+        .id(day::id!(library))
+        .toolbar_slot(),
         button(res::str::new_tab())
             .icon(Symbol::Add)
             .icon_only()
             .plain()
             .action(move || browser.new_tab(false))
-            .id(day::id!(tab_new)),
-        tool_glyph(res::str::show_all_tabs(), res::vectors::tabs, move || {
-            browser.show_overview()
-        })
-        .id(day::id!(tabs_button)),
+            .id(day::id!(tab_new))
+            .toolbar_slot(),
+        tool_glyph(
+            res::str::show_all_tabs(),
+            Symbol::Tabs,
+            res::vectors::tabs,
+            move || browser.show_overview(),
+        )
+        .id(day::id!(tabs_button))
+        .toolbar_slot(),
         menu_button(res::str::more(), move || page_menu(browser))
             .icon(Symbol::More)
             .icon_only()
             .plain()
-            .id(day::id!(more)),
+            .id(day::id!(more))
+            .toolbar_slot(),
     ))
-    .spacing(8.0)
+    .spacing(if cfg!(feature = "appkit") { 2.0 } else { 8.0 })
     .align(VAlign::Center)
     .padding(Insets::new(6.0, 10.0, 6.0, 10.0))
     .background(SystemColor::Background)
@@ -961,11 +1020,12 @@ pub fn open_find(browser: Browser) {
 /// The page menu (⋯): find, zoom, copy the link, settings.
 fn page_menu(browser: Browser) -> Vec<MenuEntry> {
     let has_page = move || browser.current().is_some_and(|t| t.has_page());
-    vec![
+    let mut entries = vec![
         menu_item(res::str::new_tab())
             .id(day::id!(more_new_tab))
             .action(move || browser.new_tab(false)),
         menu_item(res::str::new_private_tab())
+            .enabled(private_supported)
             .id(day::id!(more_private_tab))
             .action(move || browser.new_tab(true)),
         menu_separator(),
@@ -1020,12 +1080,17 @@ fn page_menu(browser: Browser) -> Vec<MenuEntry> {
             .id(day::id!(more_history))
             .action(move || browser.library.set(Some(Pane::History))),
         menu_separator(),
+    ];
+    entries.extend(page_actions::commands(browser));
+    entries.push(menu_separator());
+    entries.push(
         menu_item(res::str::settings())
             .id(day::id!(more_settings))
             .action(|| {
                 day_piece_settings::open();
             }),
-    ]
+    );
+    entries
 }
 
 /// Step the page zoom: `1` in, `-1` out, `0` back to the default.
@@ -1395,11 +1460,7 @@ fn safari_pill_bar(browser: Browser) -> impl Piece {
     let omnibox = browser.omnibox;
     let editing = move || omnibox.focused.get();
     let has_page = move || browser.current().is_some_and(|t| t.has_page());
-    let secure = move || {
-        browser
-            .current()
-            .is_some_and(|t| t.has_page() && address::is_secure(&t.url()))
-    };
+    let secure = move || browser.current().is_some_and(|t| t.secure());
     // At rest the site name sits centered over the field, as Safari shows it; a tap starts
     // editing in the field underneath.
     let resting = move || {
@@ -1621,7 +1682,9 @@ fn safari_toolbar(browser: Browser) -> impl Piece {
 fn tabs_menu(browser: Browser) -> Vec<MenuEntry> {
     vec![
         menu_item(res::str::new_tab()).action(move || browser.new_tab(false)),
-        menu_item(res::str::new_private_tab()).action(move || browser.new_tab(true)),
+        menu_item(res::str::new_private_tab())
+            .enabled(private_supported)
+            .action(move || browser.new_tab(true)),
         menu_separator(),
         menu_item(res::str::close_tab()).action(move || browser.close_current()),
     ]
@@ -1650,11 +1713,7 @@ fn chrome_bar(browser: Browser) -> impl Piece {
     let omnibox = browser.omnibox;
     let editing = move || omnibox.focused.get();
     let count = move || browser.tabs.keys().len();
-    let secure = move || {
-        browser
-            .current()
-            .is_some_and(|t| t.has_page() && address::is_secure(&t.url()))
-    };
+    let secure = move || browser.current().is_some_and(|t| t.secure());
     let omnibox_pill = row((
         switch(
             move || (editing(), secure()),
@@ -1786,7 +1845,7 @@ fn chrome_menu(browser: Browser) -> Vec<MenuEntry> {
             .current()
             .is_some_and(|t| library::is_bookmarked(library::bookmarks(), &t.url()))
     };
-    vec![
+    let mut entries = vec![
         menu_item(res::str::forward())
             .icon(Symbol::Forward)
             .enabled(move || browser.current().is_some_and(|t| t.can_go_forward()))
@@ -1806,19 +1865,27 @@ fn chrome_menu(browser: Browser) -> Vec<MenuEntry> {
         .icon(Symbol::Star)
         .enabled(has_page)
         .action(move || bookmark_current(browser)),
-        menu_item(res::str::reload())
-            .icon(Symbol::Refresh)
-            .enabled(has_page)
-            .action(move || {
-                if let Some(t) = browser.current_untracked() {
-                    t.reload_or_stop();
-                }
-            }),
+        menu_item(move || {
+            if browser.current().is_some_and(|t| t.loading()) {
+                res::str::stop_loading().format()
+            } else {
+                res::str::reload().format()
+            }
+        })
+        .icon(Symbol::Refresh)
+        .enabled(has_page)
+        .action(move || {
+            if let Some(t) = browser.current_untracked() {
+                t.reload_or_stop();
+            }
+        }),
         menu_separator(),
         menu_item(res::str::new_tab())
             .icon(Symbol::Add)
             .action(move || browser.new_tab(false)),
-        menu_item(res::str::new_private_tab()).action(move || browser.new_tab(true)),
+        menu_item(res::str::new_private_tab())
+            .enabled(private_supported)
+            .action(move || browser.new_tab(true)),
         menu_separator(),
         menu_item(res::str::history())
             .icon(Symbol::History)
@@ -1843,13 +1910,17 @@ fn chrome_menu(browser: Browser) -> Vec<MenuEntry> {
             .enabled(has_page)
             .action(move || toggle_desktop(browser)),
         menu_separator(),
+    ];
+    entries.extend(page_actions::commands(browser));
+    entries.push(menu_separator());
+    entries.push(
         menu_item(res::str::settings())
-            .icon(Symbol::Settings)
             .id(day::id!(more_settings))
             .action(|| {
                 day_piece_settings::open();
             }),
-    ]
+    );
+    entries
 }
 
 /// Content blocking for the page's site, as Vivaldi's shield offers it: the default level or one
@@ -1863,19 +1934,24 @@ fn blocking_menu(browser: Browser) -> Vec<MenuEntry> {
             serde_json::from_str(&crate::adblock::SITE_LEVELS.get()).ok()?;
         sites.get(&site).map(|l| l.id())
     };
-    let mut entries = vec![
-        menu_item(move || {
-            let n = browser.current().map(|t| t.blocked.get()).unwrap_or(0);
-            res::str::blocked_count(n as i64).format()
-        })
-        .enabled(|| false),
-        menu_separator(),
+    let mut entries = Vec::new();
+    if day_piece_webview::blocked_report_support() != Support::Unsupported {
+        entries.push(
+            menu_item(move || {
+                let n = browser.current().map(|t| t.blocked.get()).unwrap_or(0);
+                res::str::blocked_count(n as i64).format()
+            })
+            .enabled(|| false),
+        );
+        entries.push(menu_separator());
+    }
+    entries.push(
         menu_item(move || {
             res::str::blocking_site_default(label(&crate::adblock::LEVEL.get())).format()
         })
         .checked(move || own().is_none())
         .action(move || crate::adblock::set_site_level(&url(), None)),
-    ];
+    );
     for id in crate::adblock::LEVELS {
         entries.push(
             menu_item(label(id))
@@ -1920,8 +1996,41 @@ fn text_size_menu(browser: Browser) -> Vec<MenuEntry> {
 /// Every tab as a card, two across on a phone and more on a wider screen, with New Tab and Done
 /// along the bottom, like Safari's tab overview.
 fn overview_page(browser: Browser) -> impl Piece {
-    let count = move || browser.tabs.keys().len();
+    let query = Signal::new(String::new());
+    let matching = move || {
+        let text = query.get();
+        browser
+            .tabs
+            .keys()
+            .into_iter()
+            .filter(|key| {
+                text.trim().is_empty()
+                    || browser.tab(key).is_some_and(|tab| {
+                        let url = if tab.has_page() {
+                            tab.url()
+                        } else {
+                            String::new()
+                        };
+                        netskip_model::complete::tab_matches(&text, &tab.label(), &url)
+                    })
+            })
+            .collect::<Vec<_>>()
+    };
+    let count = move || matching().len();
     column((
+        text_field(query)
+            .placeholder(res::str::search_tabs())
+            .a11y(|a| a.label(res::str::search_tabs()))
+            .id(day::id!(tab_search))
+            .padding(Space::M),
+        when(
+            move || count() == 0 && !query.get().trim().is_empty(),
+            || {
+                label(res::str::no_matches())
+                    .secondary()
+                    .id(day::id!(tabs_empty))
+            },
+        ),
         scroll(
             // Two cards across on a phone, more on a wider screen, as Safari lays them out.
             switch(
@@ -1930,7 +2039,7 @@ fn overview_page(browser: Browser) -> impl Piece {
                     // is taken for a phone.
                     let phone = compact() || (TOUCH && day::size_class().is_none());
                     let across = if phone { 2 } else { 4 };
-                    (browser.tabs.keys(), across)
+                    (matching(), across)
                 },
                 move |(keys, across)| {
                     let rows: Vec<Vec<String>> = keys.chunks(*across).map(|c| c.to_vec()).collect();
@@ -1973,6 +2082,7 @@ fn overview_page(browser: Browser) -> impl Piece {
                 .context_menu(move || {
                     vec![
                         menu_item(res::str::new_private_tab())
+                            .enabled(private_supported)
                             .action(move || browser.new_tab(true)),
                         menu_item(res::str::reopen_closed_tab())
                             .enabled(move || browser.has_closed())
@@ -2016,21 +2126,22 @@ fn tab_card(browser: Browser, key: String) -> impl Piece {
     let preview = switch(
         move || (tab.snapshot.get(), tab.has_page()),
         move |(snapshot, page)| match (snapshot, page) {
+            (_, _) if tab.private => vector(res::vectors::incognito)
+                .frame(44.0, 44.0)
+                .aligned(Alignment::Center)
+                .grow(Dimension::Both)
+                .any(),
             (Some(shot), true) => image(shot.0.to_vec()).grow(Dimension::Both).any(),
             (_, true) => site_icon(move || tab.url(), 56.0)
                 .aligned(Alignment::Center)
                 .grow(Dimension::Both)
                 .any(),
-            (_, false) => vector(if tab.private {
-                res::vectors::incognito
-            } else {
-                res::vectors::globe
-            })
-            .tint(Color::hex(0x8e8e93))
-            .frame(40.0, 40.0)
-            .aligned(Alignment::Center)
-            .grow(Dimension::Both)
-            .any(),
+            (_, false) => vector(res::vectors::globe)
+                .tint(Color::hex(0x8e8e93))
+                .frame(40.0, 40.0)
+                .aligned(Alignment::Center)
+                .grow(Dimension::Both)
+                .any(),
         },
     )
     .background(SystemColor::Background)

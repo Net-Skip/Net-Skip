@@ -44,9 +44,13 @@ flow:
   - web_eval: { id: "page:3", script: "document.title", text: "Example Domain", timeout_secs: 30 }
   - assert_value: { id: address, value: "example.com" }
   # A private tab opens on the start page and says what private browsing keeps.
-  - menu: { id: menu_new_private_tab }
-  - wait_for: { id: private_explainer }
-  - screenshot: private-tab
+  # Stock Android WebView cannot isolate private storage. Exercise closing a
+  # fourth ordinary tab there, and verify that it has no private designation.
+  - menu: { id: menu_new_private_tab, skip_on: [android] }
+  - menu: { id: menu_new_tab, only_on: [android] }
+  - assert_missing: { id: private_explainer, only_on: [android] }
+  - wait_for: { id: private_explainer, skip_on: [android] }
+  - screenshot: { name: private-tab, skip_on: [android] }
   # Closing every card in the grid, the selected one last, keeps the grid open on a fresh tab.
   # (A new tab starts editing its address; on a phone Cancel brings the toolbar back. A wide
   # layout keeps its toolbar while editing and has no Cancel.)

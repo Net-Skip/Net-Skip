@@ -35,6 +35,8 @@ pub enum State {
 pub struct Download {
     /// The web view's id for it while it runs, and the list's key afterwards.
     pub id: u64,
+    #[serde(skip)]
+    private: bool,
     pub name: String,
     pub url: String,
     /// Where the finished file is: what opens and removes it.
@@ -98,7 +100,7 @@ fn save(list: &[Download]) {
     }
     let finished: Vec<&Download> = list
         .iter()
-        .filter(|d| d.state == State::Done)
+        .filter(|d| !d.private && d.state == State::Done)
         .take(REMEMBERED)
         .collect();
     if let Ok(text) = serde_json::to_string(&finished) {
@@ -117,7 +119,12 @@ fn update(id: u64, change: impl FnOnce(&mut Download)) {
 
 /// A page offers a file: ask, as Safari does, then save it to the user's Downloads and show
 /// the list, where its progress is.
-pub fn offer(browser: Browser, request: DownloadRequest, responder: DownloadResponder) {
+pub fn offer(
+    browser: Browser,
+    private: bool,
+    request: DownloadRequest,
+    responder: DownloadResponder,
+) {
     day::task(async move {
         let size = request.size.map(format_bytes);
         let mut ask = confirm(res::str::download_confirm(request.suggested_name.clone()))
@@ -135,6 +142,7 @@ pub fn offer(browser: Browser, request: DownloadRequest, responder: DownloadResp
                 0,
                 Download {
                     id,
+                    private,
                     name: request.suggested_name.clone(),
                     url: request.url.clone(),
                     location: String::new(),

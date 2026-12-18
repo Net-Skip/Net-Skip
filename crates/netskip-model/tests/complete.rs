@@ -388,3 +388,28 @@ fn arrow_keys_step_through_the_rows_and_off_either_end() {
     assert_eq!(step_highlight(2, Some(5), true), None);
     assert_eq!(step_highlight(2, Some(5), false), None);
 }
+
+#[test]
+fn open_tab_is_searchable_without_a_library_entry() {
+    let url = "https://harbor.example/";
+    let tabs = [(url.to_owned(), "Coastal Guide".to_owned())];
+    assert!(tab_matches("GUIDE harbor", &tabs[0].1, url));
+    assert!(!tab_matches("inland", &tabs[0].1, url));
+    let pages = with_open_tabs(&[], &tabs);
+    let results = rows(
+        "coast",
+        None,
+        &pages,
+        &[url.to_owned()],
+        &[],
+        NOW,
+        Limits::default(),
+    );
+    assert_matches!(
+        &results[1],
+        Row::Page {
+            kind: RowKind::OpenTab,
+            ..
+        }
+    );
+}

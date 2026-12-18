@@ -21,6 +21,7 @@ pub mod favicons;
 pub mod fixtures;
 pub mod library;
 mod native;
+mod page_actions;
 mod scripts;
 pub mod settings;
 pub mod store;
@@ -39,12 +40,13 @@ day::day_start!(options: res::window_options(), root);
 pub fn root() -> impl Piece {
     fixtures::install();
     adblock::install();
-    let _prefs = settings::install();
     // Open the library off the UI thread so the first keystroke finds it ready.
     std::thread::spawn(|| {
         store::worker();
     });
     Browser::scoped(move |browser| {
+        // Settings can have its own window, without a focused browser.
+        let _prefs = settings::install(browser);
         app_menu(move || menus(browser));
         // A web link the system hands over (Net Skip as the default browser, a shared link, a
         // link opened from another app) opens in a new tab.
@@ -57,6 +59,28 @@ pub fn root() -> impl Piece {
         });
         chrome::window(browser)
     })
+}
+
+fn tab_shortcut(previous: bool) -> Shortcut {
+    let key = if cfg!(target_vendor = "apple") {
+        Shortcut::plain(day::Key::Tab).control()
+    } else {
+        Shortcut::primary(day::Key::Tab)
+    };
+    if previous { key.shift() } else { key }
+}
+
+fn history_shortcut(back: bool) -> Shortcut {
+    if cfg!(target_vendor = "apple") {
+        Shortcut::primary(if back { "[" } else { "]" })
+    } else {
+        Shortcut::plain(if back {
+            day::Key::ArrowLeft
+        } else {
+            day::Key::ArrowRight
+        })
+        .alt()
+    }
 }
 
 /// The menu bar, with the shortcuts every browser shares.
@@ -76,11 +100,11 @@ fn menus(browser: Browser) -> Vec<MenuEntry> {
             .id(day::id!(menu_show_tabs)),
         menu_separator(),
         menu_item(res::str::next_tab())
-            .shortcut(Shortcut::primary("]").shift())
+            .shortcut(tab_shortcut(false))
             .action(move || browser.select_next(false))
             .id(day::id!(menu_next_tab)),
         menu_item(res::str::previous_tab())
-            .shortcut(Shortcut::primary("[").shift())
+            .shortcut(tab_shortcut(true))
             .action(move || browser.select_next(true))
             .id(day::id!(menu_previous_tab)),
         menu_separator(),
@@ -123,6 +147,7 @@ fn menus(browser: Browser) -> Vec<MenuEntry> {
                     .action(move || browser.new_tab(false))
                     .id(day::id!(menu_new_tab)),
                 menu_item(res::str::new_private_tab())
+                    .enabled(browser::private_supported)
                     .shortcut(Shortcut::primary("n").shift())
                     .action(move || browser.new_tab(true))
                     .id(day::id!(menu_new_private_tab)),
@@ -141,6 +166,11 @@ fn menus(browser: Browser) -> Vec<MenuEntry> {
                     .action(move || browser.reopen_closed())
                     .id(day::id!(menu_reopen_tab)),
                 menu_role(MenuRole::CloseWindow),
+                menu_separator(),
+                page_actions::print(browser)
+                    .shortcut(Shortcut::primary("p"))
+                    .id(day::id!(menu_print)),
+                page_actions::save_pdf(browser).id(day::id!(menu_save_pdf)),
                 menu_separator(),
                 menu_item(res::str::share())
                     .enabled(has_page)
@@ -177,6 +207,9 @@ fn menus(browser: Browser) -> Vec<MenuEntry> {
                         }
                     }))
                     .id(day::id!(menu_reload)),
+                page_actions::force_reload(browser)
+                    .shortcut(Shortcut::primary("r").shift())
+                    .id(day::id!(menu_force_reload)),
                 menu_item(res::str::stop_loading())
                     .shortcut(Shortcut::primary("."))
                     .enabled(move || browser.current().is_some_and(|t| t.loading()))
@@ -207,12 +240,12 @@ fn menus(browser: Browser) -> Vec<MenuEntry> {
             res::str::menu_history(),
             vec![
                 menu_item(res::str::back())
-                    .shortcut(Shortcut::primary("["))
+                    .shortcut(history_shortcut(true))
                     .enabled(move || browser.current().is_some_and(|t| t.can_go_back()))
                     .action(with_tab(|t| t.go_back()))
                     .id(day::id!(menu_back)),
                 menu_item(res::str::forward())
-                    .shortcut(Shortcut::primary("]"))
+                    .shortcut(history_shortcut(false))
                     .enabled(move || browser.current().is_some_and(|t| t.can_go_forward()))
                     .action(with_tab(|t| t.go_forward()))
                     .id(day::id!(menu_forward)),
@@ -222,6 +255,10 @@ fn menus(browser: Browser) -> Vec<MenuEntry> {
                     .id(day::id!(menu_home)),
                 menu_separator(),
                 sub_menu(res::str::recently_closed(), closed_menu),
+                menu_item(res::str::downloads())
+                    .shortcut(Shortcut::primary("j"))
+                    .action(move || browser.library.set(Some(Pane::Downloads)))
+                    .id(day::id!(menu_downloads)),
                 menu_separator(),
                 menu_item(res::str::show_all_history())
                     .shortcut(Shortcut::primary("y"))

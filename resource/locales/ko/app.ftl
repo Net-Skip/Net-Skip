@@ -257,9 +257,6 @@ error_crashed_message = 페이지에 문제가 생겨 닫혔습니다.
 error_other_title = 이 페이지를 열 수 없음
 error_other_message = Net Skip이 “{ $host }”의 페이지를 열지 못했습니다.
 try_again = 다시 시도
-visit_anyway = 그래도 웹 사이트 방문
-visit_anyway_title = 이 웹 사이트를 방문하시겠습니까?
-visit_anyway_message = “{ $host }”에 대한 연결은 비공개로 유지되지 않습니다.
 
 ## The user agent setting
 settings_websites = 웹 사이트
@@ -276,3 +273,27 @@ permission_microphone = Net Skip은 사용자가 권한을 허용하면 방문�
 permission_location_when_in_use = Net Skip은 사용자가 권한을 허용하면 방문한 웹사이트에 지도, 지역 검색 결과, 날씨 정보 등 위치 기반 기능을 제공하기 위해 위치를 사용합니다.
 permission_motion = Net Skip은 사용자가 권한을 허용하면 방문한 웹사이트가 기기의 움직임과 기울임에 반응하는 인터랙티브 경험을 제공할 수 있도록 모션 및 방향 데이터를 사용합니다.
 permission_NSSpeechRecognitionUsageDescription = Net Skip은 키보드로 입력하는 대신 음성으로 URL, 검색어, 양식 내용을 받아쓸 수 있도록 음성 인식을 사용합니다.
+
+## Page and tab actions
+search_tabs = 탭 검색
+open_private = 비공개 탭에서 열기
+open_image = 새 탭에서 이미지 열기
+save_image = 이미지 저장
+force_reload = 캐시 없이 새로고침
+print_page = 인쇄…
+save_pdf = PDF로 저장…
+print_failed = 이 페이지를 인쇄하거나 내보낼 수 없습니다.
+edit_bookmark = 북마크 편집
+bookmark_name = 이름
+bookmark_address = 주소
+save_bookmark = 저장
+bookmark_invalid = 올바른 웹 주소를 입력하세요.
+bookmark_duplicate = 이미 북마크에 있는 주소입니다.
+bookmark_failed = 북마크를 저장할 수 없습니다.
+data_cleared = 웹사이트 데이터를 지웠습니다.
+clear_failed = 웹사이트 데이터를 지울 수 없습니다.
+allow = 허용
+allow_camera = { $origin }에서 카메라를 사용하도록 허용할까요?
+allow_microphone = { $origin }에서 마이크를 사용하도록 허용할까요?
+allow_media = { $origin }에서 카메라와 마이크를 사용하도록 허용할까요?
+media_retry = 허용한 후 이 페이지에서 다시 시도하세요. 페이지를 새로고침하면 권한이 만료됩니다.

@@ -17,18 +17,23 @@ Qt WebEngine on Linux, ArkWeb on HarmonyOS), and the browser around it is built 
 
 ## Features
 
-- Tabs, with a tab strip on computers and tablets and a tab grid on phones. Links open in new
-  tabs beside the page they came from, and Reopen Closed Tab brings back the last 25.
+- Search tabs by title or address. Links open in new tabs beside the page they came from,
+  and Reopen Closed Tab brings back the last 25 regular tabs.
 - An address bar that completes sites from your history as you type, the way Safari's does, with
   suggestions from your bookmarks, history, open tabs and your search engine.
-- Search with Kagi by default, or DuckDuckGo, Google, Bing, Ecosia, Qwant, Startpage,
+- Search with DuckDuckGo by default, or Kagi, Google, Bing, Ecosia, Qwant, Startpage,
   Swisscows, Yahoo!, SearXNG, Yandex, Baidu, Dogpile, Gigablast, or any engine whose search
   address you enter.
-- Bookmarks, shown as Favorites on the start page, and a searchable history grouped by day.
+- Edit a bookmark's name and address in the library. Bookmarks appear as Favorites on the
+  start page. Browsing history is searchable and grouped by day.
 - Ad and tracker blocking, Off, Light, Strong or Aggressive for every site or just one. The
   filter lists come from their publishers and update on their own; Settings > Filter Lists
   switches single lists on and off and adds lists by address.
-- Private tabs, find in page, page zoom, and the tabs you had open at your next launch.
+- Private tabs on engines with isolated storage. Android System WebView lacks that isolation,
+  so private tabs are unavailable there. Files you save in private tabs remain on the device.
+- Find in page, page zoom, and restore regular tabs at the next launch. Where the engine
+  supports them, use link and image menus, reload without the cache, print or save as PDF.
+- HTTPS upgrades stop on failure. Certificate warnings offer a retry or a way back.
 
 ## Building
 
@@ -54,6 +59,7 @@ requests from them.
 
 ```sh
 day launch -t macos-appkit --env NETSKIP_FIXTURES=1 --script dayscript/browse.yaml
+day launch -t macos-appkit --env NETSKIP_FIXTURES=1 --env NETSKIP_MEMORY_LIBRARY=1 --script dayscript/browser-actions.yaml
 ```
 
 Downloads over real HTTP, HTTP sign-in and certificate errors need a server, which the fixture
@@ -62,7 +68,15 @@ pages cannot stand in for. `tests/server/duties_server.py` is one for the local 
 
 ```sh
 python3 tests/server/duties_server.py &
-day launch -t ios-uikit --env NETSKIP_FIXTURES=1 --script tests/server/server.yaml
+day launch --flavor dev -t ios-uikit --env NETSKIP_FIXTURES=1 --script tests/server/server.yaml
+```
+
+Use a disposable dev profile for the separate cookie test. It checks that a private tab
+cannot read a regular tab's cookie on supported engines, then **clears the profile's
+website data** and verifies that the cookie is gone.
+
+```sh
+day launch --flavor dev -t ios-uikit --env NETSKIP_FIXTURES=1 --script tests/server/privacy.yaml
 ```
 
 ## License

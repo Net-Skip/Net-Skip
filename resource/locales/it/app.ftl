@@ -265,9 +265,6 @@ error_crashed_message = Un problema con la pagina ne ha causato la chiusura.
 error_other_title = Impossibile aprire questa pagina
 error_other_message = Net Skip non è riuscito ad aprire la pagina di “{ $host }”.
 try_again = Riprova
-visit_anyway = Visita comunque il sito
-visit_anyway_title = Visitare questo sito web?
-visit_anyway_message = La tua connessione a “{ $host }” non sarà privata.
 
 ## The user agent setting
 settings_websites = Siti web
@@ -284,3 +281,27 @@ permission_microphone = Net Skip necessita dell’accesso al microfono affinché
 permission_location_when_in_use = Net Skip utilizza la tua posizione per fornire funzionalità basate sulla posizione ai siti web che visiti, come mappe, risultati di ricerca locale e informazioni meteo quando concedi loro l’autorizzazione.
 permission_motion = Net Skip utilizza i dati di movimento e orientamento affinché i siti web che visiti possano offrire esperienze interattive che rispondono al modo in cui muovi e inclini il tuo dispositivo quando concedi loro l’autorizzazione.
 permission_NSSpeechRecognitionUsageDescription = Net Skip utilizza il riconoscimento vocale per consentirti di dettare URL, query di ricerca e dati nei moduli con la voce invece di digitarli.
+
+## Page and tab actions
+search_tabs = Cerca nei pannelli
+open_private = Apri in un pannello privato
+open_image = Apri immagine in un nuovo pannello
+save_image = Salva immagine
+force_reload = Ricarica senza cache
+print_page = Stampa…
+save_pdf = Salva come PDF…
+print_failed = Impossibile stampare o esportare questa pagina.
+edit_bookmark = Modifica segnalibro
+bookmark_name = Nome
+bookmark_address = Indirizzo
+save_bookmark = Salva
+bookmark_invalid = Inserisci un indirizzo web valido.
+bookmark_duplicate = Questo indirizzo è già nei segnalibri.
+bookmark_failed = Impossibile salvare il segnalibro.
+data_cleared = Dati dei siti web cancellati.
+clear_failed = Impossibile cancellare i dati dei siti web.
+allow = Consenti
+allow_camera = Consentire a { $origin } di usare la fotocamera?
+allow_microphone = Consentire a { $origin } di usare il microfono?
+allow_media = Consentire a { $origin } di usare fotocamera e microfono?
+media_retry = Dopo aver dato il consenso, riprova su questa pagina. Il permesso scade quando la ricarichi.

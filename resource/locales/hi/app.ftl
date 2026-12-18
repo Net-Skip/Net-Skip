@@ -265,9 +265,6 @@ error_crashed_message = पेज में आई किसी समस्य�
 error_other_title = यह पेज खोला नहीं जा सकता
 error_other_message = Net Skip “{ $host }” का पेज नहीं खोल सका।
 try_again = दोबारा कोशिश करें
-visit_anyway = फिर भी वेबसाइट पर जाएँ
-visit_anyway_title = इस वेबसाइट पर जाएँ?
-visit_anyway_message = “{ $host }” से आपका कनेक्शन निजी नहीं होगा।
 
 ## The user agent setting
 settings_websites = वेबसाइटें
@@ -284,3 +281,27 @@ permission_microphone = Net Skip को आपके माइक्रोफ़
 permission_location_when_in_use = Net Skip आपके स्थान का उपयोग उन वेबसाइटों को स्थान-आधारित सुविधाएँ प्रदान करने के लिए करता है जिन पर आप जाते हैं, जैसे आपकी अनुमति देने पर मानचित्र, स्थानीय खोज परिणाम और मौसम की जानकारी।
 permission_motion = Net Skip गति और दिशा डेटा का उपयोग करता है ताकि जिन वेबसाइटों पर आप जाते हैं वे आपकी अनुमति देने पर आपके डिवाइस को हिलाने और झुकाने के तरीके पर प्रतिक्रिया देने वाले इंटरैक्टिव अनुभव प्रदान कर सकें।
 permission_NSSpeechRecognitionUsageDescription = Net Skip स्पीच रिकग्निशन का उपयोग करता है ताकि आप टाइप करने के बजाय आवाज़ से URL, खोज प्रश्न और फ़ॉर्म इनपुट बोलकर दर्ज कर सकें।
+
+## Page and tab actions
+search_tabs = टैब खोजें
+open_private = निजी टैब में खोलें
+open_image = इमेज नए टैब में खोलें
+save_image = इमेज सेव करें
+force_reload = कैश के बिना फिर लोड करें
+print_page = प्रिंट करें…
+save_pdf = PDF के रूप में सेव करें…
+print_failed = यह पेज प्रिंट या एक्सपोर्ट नहीं किया जा सका।
+edit_bookmark = बुकमार्क संपादित करें
+bookmark_name = नाम
+bookmark_address = पता
+save_bookmark = सेव करें
+bookmark_invalid = मान्य वेब पता डालें।
+bookmark_duplicate = यह पता पहले से बुकमार्क है।
+bookmark_failed = बुकमार्क सेव नहीं किया जा सका।
+data_cleared = वेबसाइट का डेटा मिटा दिया गया।
+clear_failed = वेबसाइट का डेटा मिटाया नहीं जा सका।
+allow = अनुमति दें
+allow_camera = क्या { $origin } को कैमरे का इस्तेमाल करने दें?
+allow_microphone = क्या { $origin } को माइक्रोफ़ोन का इस्तेमाल करने दें?
+allow_media = क्या { $origin } को कैमरे और माइक्रोफ़ोन का इस्तेमाल करने दें?
+media_retry = अनुमति देने के बाद इसी पेज पर फिर कोशिश करें। पेज फिर लोड होने पर अनुमति खत्म हो जाएगी।

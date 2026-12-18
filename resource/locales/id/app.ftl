@@ -257,9 +257,6 @@ error_crashed_message = Masalah pada halaman membuatnya tertutup.
 error_other_title = Halaman Ini Tidak Dapat Dibuka
 error_other_message = Net Skip tidak dapat membuka halaman di “{ $host }”.
 try_again = Coba Lagi
-visit_anyway = Tetap Kunjungi Situs Web
-visit_anyway_title = Kunjungi situs web ini?
-visit_anyway_message = Koneksi Anda ke “{ $host }” tidak akan pribadi.
 
 ## The user agent setting
 settings_websites = Situs Web
@@ -276,3 +273,27 @@ permission_microphone = Net Skip memerlukan akses ke mikrofon Anda agar situs we
 permission_location_when_in_use = Net Skip menggunakan lokasi Anda untuk menyediakan fitur berbasis lokasi pada situs web yang Anda kunjungi, seperti peta, hasil pencarian lokal, dan informasi cuaca saat Anda memberinya izin.
 permission_motion = Net Skip menggunakan data gerak dan orientasi agar situs web yang Anda kunjungi dapat menyajikan pengalaman interaktif yang merespons cara Anda menggerakkan dan memiringkan perangkat saat Anda memberinya izin.
 permission_NSSpeechRecognitionUsageDescription = Net Skip menggunakan pengenalan suara agar Anda dapat mendiktekan URL, kueri pencarian, dan masukan formulir lewat suara tanpa perlu mengetik.
+
+## Page and tab actions
+search_tabs = Cari tab
+open_private = Buka di Tab Pribadi
+open_image = Buka Gambar di Tab Baru
+save_image = Simpan Gambar
+force_reload = Muat Ulang Tanpa Cache
+print_page = Cetak…
+save_pdf = Simpan sebagai PDF…
+print_failed = Halaman ini tidak dapat dicetak atau diekspor.
+edit_bookmark = Edit Markah
+bookmark_name = Nama
+bookmark_address = Alamat
+save_bookmark = Simpan
+bookmark_invalid = Masukkan alamat web yang valid.
+bookmark_duplicate = Alamat ini sudah dimarkahi.
+bookmark_failed = Markah tidak dapat disimpan.
+data_cleared = Data situs dihapus.
+clear_failed = Data situs tidak dapat dihapus.
+allow = Izinkan
+allow_camera = Izinkan { $origin } menggunakan kamera?
+allow_microphone = Izinkan { $origin } menggunakan mikrofon?
+allow_media = Izinkan { $origin } menggunakan kamera dan mikrofon?
+media_retry = Setelah diizinkan, coba lagi di halaman ini. Izin berakhir saat halaman dimuat ulang.

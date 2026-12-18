@@ -110,7 +110,7 @@ pub fn home_url() -> Option<String> {
 }
 
 /// Settings and About, installed once for the app.
-pub fn install() -> Prefs {
+pub fn install(browser: Browser) -> Prefs {
     let mut engines: Vec<(String, String)> = ENGINES
         .iter()
         .map(|e| (e.id.to_string(), e.name.to_string()))
@@ -288,12 +288,17 @@ pub fn install() -> Prefs {
                             .id(day::id!(clear_history_all)),
                         )
                         .row(
-                            rows::action(res::str::clear_website_data(), clear_website_data)
-                                .destructive()
-                                .caption(res::str::clear_website_data_caption())
-                                .confirm(res::str::clear_website_data_confirm())
-                                .confirm_label(res::str::clear_website_data())
-                                .id(day::id!(clear_website_data)),
+                            rows::action(res::str::clear_website_data(), move || {
+                                browser.clear_website_data();
+                            })
+                            .destructive()
+                            .available(|| {
+                                day_piece_webview::clear_data_support() != Support::Unsupported
+                            })
+                            .caption(res::str::clear_website_data_caption())
+                            .confirm(res::str::clear_website_data_confirm())
+                            .confirm_label(res::str::clear_website_data())
+                            .id(day::id!(clear_website_data)),
                         )
                         .row(
                             rows::action(res::str::clear_bookmarks(), clear_bookmarks)
@@ -341,11 +346,4 @@ fn clear_bookmarks() {
         }
         crate::library::changed();
     });
-}
-
-/// Remove cookies, caches and site storage from the browser's profile.
-fn clear_website_data() {
-    if let Some(browser) = Browser::try_ambient().or_else(Browser::focused) {
-        browser.clear_website_data();
-    }
 }

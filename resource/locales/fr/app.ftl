@@ -265,9 +265,6 @@ error_crashed_message = Un problème avec la page a entraîné sa fermeture.
 error_other_title = Impossible d’ouvrir cette page
 error_other_message = Net Skip n’a pas pu ouvrir la page de « { $host } ».
 try_again = Réessayer
-visit_anyway = Consulter le site quand même
-visit_anyway_title = Consulter ce site web ?
-visit_anyway_message = Votre connexion à « { $host } » ne sera pas privée.
 
 ## The user agent setting
 settings_websites = Sites web
@@ -284,3 +281,27 @@ permission_microphone = Net Skip a besoin d’accéder à votre microphone afin 
 permission_location_when_in_use = Net Skip utilise votre position pour fournir des fonctionnalités géolocalisées aux sites web que vous consultez, telles que cartes, résultats de recherche locale et informations météo, lorsque vous leur en accordez l’autorisation.
 permission_motion = Net Skip utilise les données de mouvement et d’orientation afin que les sites web que vous consultez puissent proposer des expériences interactives réagissant à la façon dont vous bougez et inclinez votre appareil, lorsque vous leur en accordez l’autorisation.
 permission_NSSpeechRecognitionUsageDescription = Net Skip utilise la reconnaissance vocale afin que vous puissiez dicter des URL, des requêtes de recherche et des saisies de formulaires plutôt que de les taper.
+
+## Page and tab actions
+search_tabs = Rechercher des onglets
+open_private = Ouvrir dans un onglet privé
+open_image = Ouvrir l’image dans un nouvel onglet
+save_image = Enregistrer l’image
+force_reload = Recharger sans cache
+print_page = Imprimer…
+save_pdf = Enregistrer au format PDF…
+print_failed = Impossible d’imprimer ou d’exporter cette page.
+edit_bookmark = Modifier le signet
+bookmark_name = Nom
+bookmark_address = Adresse
+save_bookmark = Enregistrer
+bookmark_invalid = Saisissez une adresse web valide.
+bookmark_duplicate = Cette adresse figure déjà dans les signets.
+bookmark_failed = Impossible d’enregistrer le signet.
+data_cleared = Données des sites effacées.
+clear_failed = Impossible d’effacer les données des sites.
+allow = Autoriser
+allow_camera = Autoriser { $origin } à utiliser la caméra ?
+allow_microphone = Autoriser { $origin } à utiliser le micro ?
+allow_media = Autoriser { $origin } à utiliser la caméra et le micro ?
+media_retry = Après autorisation, réessayez sur cette page. L’autorisation expire au rechargement.

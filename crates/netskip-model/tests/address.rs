@@ -393,3 +393,61 @@ fn the_user_agent_setting_resolves_to_the_default_the_engine_a_preset_or_typed_t
         assert!(USER_AGENTS[i + 1..].iter().all(|(other, _, _)| other != id));
     }
 }
+
+#[test]
+fn editing_preserves_encoded_delimiters_and_escapes() {
+    for suffix in [
+        "a%2Fb?dest=a%26b",
+        "a%3Fb%23x",
+        "a%2520b",
+        "?q=%2B",
+        "%2e%2e/x",
+        "%00",
+    ] {
+        let url = format!("https://example.org/{suffix}");
+        assert_eq!(classify(&editable(&url)), classify(&url), "{url}");
+    }
+    assert!(!is_secure("about:blank"));
+    assert!(!is_secure("data:text/plain,hello"));
+}
+
+#[test]
+fn remote_completion_only_receives_search_terms() {
+    for text in [
+        "example.org",
+        "https://example.org/private",
+        "https:",
+        "localhost:8000",
+        "user@example.org",
+        "token=123",
+        "/tmp/file",
+        "hello https://example.org",
+        "a1b2c3d4a1b2c3d4a1b2c3d4a1b2c3d4",
+        "file:///tmp/a",
+    ] {
+        assert_eq!(suggestion_terms(text), None, "{text}");
+    }
+    assert_eq!(
+        suggestion_terms("  ?harbor news ").as_deref(),
+        Some("harbor news")
+    );
+    assert_eq!(suggestion_terms("東京").as_deref(), Some("東京"));
+}
+
+#[test]
+fn bookmark_editor_validates_the_destination() {
+    assert_eq!(
+        bookmark_url(" example.org/a#b ").as_deref(),
+        Some("https://example.org/a#b")
+    );
+    for text in [
+        "",
+        "a search",
+        "javascript:alert(1)",
+        "mailto:me@example.org",
+        "https://u:p@example.org",
+        "data:text/plain,hi",
+    ] {
+        assert_eq!(bookmark_url(text), None, "{text}");
+    }
+}

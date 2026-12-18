@@ -281,9 +281,6 @@ error_crashed_message = Из-за проблемы со страницей он�
 error_other_title = Не удаётся открыть страницу
 error_other_message = Net Skip не удалось открыть страницу на «{ $host }».
 try_again = Повторить
-visit_anyway = Всё равно перейти на сайт
-visit_anyway_title = Перейти на этот сайт?
-visit_anyway_message = Ваше соединение с «{ $host }» не будет приватным.
 
 ## The user agent setting
 settings_websites = Сайты
@@ -300,3 +297,27 @@ permission_microphone = Net Skip требуется доступ к микроф
 permission_location_when_in_use = Net Skip использует ваше местоположение для предоставления функций на основе местоположения сайтам, которые вы посещаете, например карт, результатов локального поиска и сведений о погоде с вашего разрешения.
 permission_motion = Net Skip использует данные движения и ориентации, чтобы посещаемые сайты могли с вашего разрешения предлагать интерактивные функции, реагирующие на то, как вы двигаете и наклоняете устройство.
 permission_NSSpeechRecognitionUsageDescription = Net Skip использует распознавание речи, чтобы вы могли диктовать URL-адреса, поисковые запросы и данные форм голосом вместо ввода текста.
+
+## Page and tab actions
+search_tabs = Поиск по вкладкам
+open_private = Открыть в частной вкладке
+open_image = Открыть изображение в новой вкладке
+save_image = Сохранить изображение
+force_reload = Обновить без кеша
+print_page = Печать…
+save_pdf = Сохранить как PDF…
+print_failed = Не удалось распечатать или экспортировать страницу.
+edit_bookmark = Изменить закладку
+bookmark_name = Название
+bookmark_address = Адрес
+save_bookmark = Сохранить
+bookmark_invalid = Введите корректный веб-адрес.
+bookmark_duplicate = Этот адрес уже есть в закладках.
+bookmark_failed = Не удалось сохранить закладку.
+data_cleared = Данные сайтов удалены.
+clear_failed = Не удалось удалить данные сайтов.
+allow = Разрешить
+allow_camera = Разрешить { $origin } доступ к камере?
+allow_microphone = Разрешить { $origin } доступ к микрофону?
+allow_media = Разрешить { $origin } доступ к камере и микрофону?
+media_retry = После разрешения повторите попытку на этой странице. Разрешение действует до перезагрузки страницы.

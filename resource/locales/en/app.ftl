@@ -265,9 +265,6 @@ error_crashed_message = A problem with the page made it close.
 error_other_title = This Page Can’t Be Opened
 error_other_message = Net Skip couldn’t open the page at “{ $host }”.
 try_again = Try Again
-visit_anyway = Visit Website Anyway
-visit_anyway_title = Visit this website?
-visit_anyway_message = Your connection to “{ $host }” will not be private.
 
 ## The user agent setting
 settings_websites = Websites
@@ -284,3 +281,27 @@ permission_microphone = Net Skip needs access to your microphone so that website
 permission_location_when_in_use = Net Skip uses your location to provide location-aware features to websites you visit, such as maps, local search results, and weather information when you grant them permission.
 permission_motion = Net Skip uses motion and orientation data so that websites you visit can offer interactive experiences that respond to how you move and tilt your device when you grant them permission.
 permission_NSSpeechRecognitionUsageDescription = Net Skip uses speech recognition so that you can dictate URLs, search queries, and form input by voice instead of typing.
+
+## Page and tab actions
+search_tabs = Search tabs
+open_private = Open in Private Tab
+open_image = Open Image in New Tab
+save_image = Save Image
+force_reload = Reload Without Cache
+print_page = Print…
+save_pdf = Save as PDF…
+print_failed = Couldn’t print or export this page.
+edit_bookmark = Edit Bookmark
+bookmark_name = Name
+bookmark_address = Address
+save_bookmark = Save
+bookmark_invalid = Enter a valid web address.
+bookmark_duplicate = This address is already bookmarked.
+bookmark_failed = Couldn’t save this bookmark.
+data_cleared = Website data cleared.
+clear_failed = Couldn’t clear website data.
+allow = Allow
+allow_camera = Allow { $origin } to use your camera?
+allow_microphone = Allow { $origin } to use your microphone?
+allow_media = Allow { $origin } to use your camera and microphone?
+media_retry = After allowing access, try again on this page. Access ends when the page reloads.

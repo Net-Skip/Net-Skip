@@ -1,0 +1,51 @@
+# Copyright © The Daybrite Project
+# SPDX-License-Identifier: GPL-2.0-or-later
+#
+# Synthetic fixture addresses and titles. A cache bypass must reload the document.
+name: browser-actions
+description: Reload, edit a bookmark, filter tabs and switch to the right one.
+flow:
+  - wait_for: { id: address }
+  - focus: { id: address }
+  - input: { id: address, text: "example.com" }
+  - submit: { id: address }
+  - web_eval: { id: "page:1", script: "document.title", text: "Example Domain", timeout_secs: 30 }
+  - web_eval: { id: "page:1", script: "document.title = 'Before reload'", text: "Before reload" }
+  - menu: { id: menu_force_reload }
+  - web_eval: { id: "page:1", script: "document.title", text: "Example Domain", timeout_secs: 30 }
+  - menu: { id: menu_add_bookmark }
+  - menu: { id: menu_bookmarks }
+  - wait_for: { id: "bookmark_edit:1" }
+  - tap: { id: "bookmark_edit:1" }
+  - wait_for: { id: bookmark_name }
+  - input: { id: bookmark_name, text: "Testing" }
+  - input: { id: bookmark_address, text: "a search" }
+  - tap: { id: bookmark_save }
+  - assert_text: { id: bookmark_error, key: bookmark_invalid }
+  - input: { id: bookmark_address, text: "example.org" }
+  - screenshot: edit-bookmark
+  - tap: { id: bookmark_save }
+  - wait_for: { id: "bookmark_edit:1" }
+  - tap: { id: "bookmark_edit:1" }
+  - assert_value: { id: bookmark_name, value: "Testing" }
+  - assert_value: { id: bookmark_address, value: "https://example.org/" }
+  - tap: { id: bookmark_cancel }
+  - wait_for: { id: bookmarks_list }
+  - toolbar: { item: library_done, only_on: [ios, android, harmony] }
+  - tap: { id: library_done, skip_on: [ios, android, harmony] }
+  - menu: { id: menu_new_tab }
+  - wait_for: { id: "favorite:1" }
+  - tap: { id: "favorite:1" }
+  - web_eval: { id: "page:2", script: "document.title", text: "Example Organization", timeout_secs: 30 }
+  - tap: { id: tabs_button }
+  - wait_for: { id: tab_search }
+  - input: { id: tab_search, text: "no-such-page" }
+  - assert_text: { id: tabs_empty, key: no_matches }
+  - input: { id: tab_search, text: "DOMAIN com" }
+  - wait_for: { id: "tab_card:1" }
+  - assert_missing: { id: "tab_card:2" }
+  - screenshot: tab-search
+  - tap: { id: "tab_card:1" }
+  - assert_value: { id: address, value: "example.com" }
+  - menu: { id: menu_downloads }
+  - wait_for: { id: downloads_list }

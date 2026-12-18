@@ -511,7 +511,11 @@ pub fn editable(url: &str) -> String {
             percent_encoding::percent_decode_str(&s)
                 .decode_utf8()
                 .map(|d| {
-                    if d.chars().any(|c| c.is_whitespace() || c.is_control()) {
+                    // Decoding reserved characters can change the path, query or fragment.
+                    // Show readable text only if pressing Return preserves the entire URL.
+                    if d.chars().any(|c| c.is_whitespace() || c.is_control())
+                        || Url::parse(&d).as_ref() != Ok(&parsed)
+                    {
                         s.clone()
                     } else {
                         d.into_owned()
@@ -523,9 +527,39 @@ pub fn editable(url: &str) -> String {
     }
 }
 
+/// Only send plausible search terms to a remote autocomplete service. In particular,
+/// keep partial URLs, account names, tokens, local paths and pasted links on the device.
+pub fn suggestion_terms(text: &str) -> Option<String> {
+    let Input::Search(terms) = classify(text)? else {
+        return None;
+    };
+    if terms.contains(['/', '\\', ':', '@', '?', '#', '=', '&', '%'])
+        || terms.split_whitespace().any(|part| {
+            part.len() >= 32 && part.is_ascii()
+                || matches!(classify(part), Some(Input::Navigate(_)))
+        })
+    {
+        return None;
+    }
+    Some(terms)
+}
+
+/// An edited bookmark must resolve to an ordinary web page, never to a search or an app.
+pub fn bookmark_url(text: &str) -> Option<String> {
+    let Input::Navigate(url) = classify(text)? else {
+        return None;
+    };
+    let parsed = Url::parse(&url).ok()?;
+    (matches!(parsed.scheme(), "https" | "http")
+        && parsed.has_host()
+        && parsed.username().is_empty()
+        && parsed.password().is_none())
+    .then(|| parsed.to_string())
+}
+
 /// Whether the page is served securely, for the lock in the address bar.
 pub fn is_secure(url: &str) -> bool {
-    Url::parse(url).is_ok_and(|u| matches!(u.scheme(), "https" | "about" | "data"))
+    Url::parse(url).is_ok_and(|u| u.scheme() == "https" && u.has_host())
 }
 
 /// The registrable-looking host of a page for display and grouping: lowercased, without

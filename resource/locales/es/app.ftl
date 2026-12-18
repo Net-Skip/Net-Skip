@@ -265,9 +265,6 @@ error_crashed_message = Un problema con la página hizo que se cerrara.
 error_other_title = No se puede abrir esta página
 error_other_message = Net Skip no pudo abrir la página de «{ $host }».
 try_again = Reintentar
-visit_anyway = Visitar el sitio de todos modos
-visit_anyway_title = ¿Visitar este sitio web?
-visit_anyway_message = Tu conexión con «{ $host }» no será privada.
 
 ## The user agent setting
 settings_websites = Sitios web
@@ -284,3 +281,27 @@ permission_microphone = Net Skip necesita acceder a tu micrófono para que los s
 permission_location_when_in_use = Net Skip usa tu ubicación para ofrecer funciones basadas en la ubicación a los sitios web que visitas, como mapas, resultados de búsqueda local e información meteorológica cuando les concedes permiso.
 permission_motion = Net Skip utiliza datos de movimiento y orientación para que los sitios web que visitas puedan ofrecer experiencias interactivas que respondan a cómo mueves e inclinas el dispositivo cuando les concedes permiso.
 permission_NSSpeechRecognitionUsageDescription = Net Skip usa el reconocimiento de voz para que puedas dictar URLs, consultas de búsqueda y entradas de formularios con la voz en lugar de escribir.
+
+## Page and tab actions
+search_tabs = Buscar pestañas
+open_private = Abrir en pestaña privada
+open_image = Abrir imagen en pestaña nueva
+save_image = Guardar imagen
+force_reload = Recargar sin caché
+print_page = Imprimir…
+save_pdf = Guardar como PDF…
+print_failed = No se pudo imprimir ni exportar esta página.
+edit_bookmark = Editar marcador
+bookmark_name = Nombre
+bookmark_address = Dirección
+save_bookmark = Guardar
+bookmark_invalid = Introduce una dirección web válida.
+bookmark_duplicate = Esta dirección ya está en los marcadores.
+bookmark_failed = No se pudo guardar el marcador.
+data_cleared = Datos de sitios web borrados.
+clear_failed = No se pudieron borrar los datos de sitios web.
+allow = Permitir
+allow_camera = ¿Permitir que { $origin } use la cámara?
+allow_microphone = ¿Permitir que { $origin } use el micrófono?
+allow_media = ¿Permitir que { $origin } use la cámara y el micrófono?
+media_retry = Tras dar permiso, inténtalo de nuevo en esta página. El permiso caduca al recargarla.

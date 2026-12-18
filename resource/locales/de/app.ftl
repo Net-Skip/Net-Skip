@@ -265,9 +265,6 @@ error_crashed_message = Ein Problem mit der Seite hat sie beendet.
 error_other_title = Diese Seite kann nicht geöffnet werden
 error_other_message = Net Skip konnte die Seite unter „{ $host }“ nicht öffnen.
 try_again = Erneut versuchen
-visit_anyway = Website trotzdem besuchen
-visit_anyway_title = Diese Website besuchen?
-visit_anyway_message = Deine Verbindung zu „{ $host }“ ist nicht privat.
 
 ## The user agent setting
 settings_websites = Websites
@@ -284,3 +281,27 @@ permission_microphone = Net Skip benötigt Zugriff auf dein Mikrofon, damit besu
 permission_location_when_in_use = Net Skip verwendet deinen Standort, um besuchten Websites standortbezogene Funktionen wie Karten, lokale Suchergebnisse und Wetterinformationen bereitzustellen, sofern du dies erlaubst.
 permission_motion = Net Skip nutzt Bewegungs- und Orientierungsdaten, damit besuchte Websites mit deiner Erlaubnis interaktive Erlebnisse bieten können, die auf das Bewegen und Neigen deines Geräts reagieren.
 permission_NSSpeechRecognitionUsageDescription = Net Skip verwendet Spracherkennung, damit du URLs, Suchanfragen und Formulareingaben per Sprache diktieren kannst, statt sie einzutippen.
+
+## Page and tab actions
+search_tabs = Tabs durchsuchen
+open_private = In privatem Tab öffnen
+open_image = Bild in neuem Tab öffnen
+save_image = Bild sichern
+force_reload = Ohne Cache neu laden
+print_page = Drucken…
+save_pdf = Als PDF sichern…
+print_failed = Diese Seite konnte nicht gedruckt oder exportiert werden.
+edit_bookmark = Lesezeichen bearbeiten
+bookmark_name = Name
+bookmark_address = Adresse
+save_bookmark = Sichern
+bookmark_invalid = Gib eine gültige Webadresse ein.
+bookmark_duplicate = Diese Adresse ist bereits als Lesezeichen gespeichert.
+bookmark_failed = Lesezeichen konnte nicht gesichert werden.
+data_cleared = Websitedaten gelöscht.
+clear_failed = Websitedaten konnten nicht gelöscht werden.
+allow = Erlauben
+allow_camera = Darf { $origin } deine Kamera verwenden?
+allow_microphone = Darf { $origin } dein Mikrofon verwenden?
+allow_media = Darf { $origin } deine Kamera und dein Mikrofon verwenden?
+media_retry = Versuche es nach dem Erlauben erneut auf dieser Seite. Die Berechtigung erlischt beim Neuladen.

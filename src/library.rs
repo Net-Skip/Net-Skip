@@ -147,10 +147,7 @@ pub fn start_page(browser: Browser, tab: Tab) -> impl Piece {
         }
         complete::top_sites(&recent.get(), crate::now_ms(), 8)
     };
-    let open = move |url: String| {
-        tab.typed.set(true);
-        tab.load(&url);
-    };
+    let open = move |url: String| browser.load_in_current(&url, true);
     let section_title = |text: LocalizedText| {
         label(text)
             .font(Font::Title3)
@@ -302,84 +299,15 @@ pub fn library_page(browser: Browser, pane: Pane) -> impl Piece {
     let editing = Signal::new(false);
     let path = Signal::new(Vec::<String>::new());
     let close = move || browser.library.set(None);
-    let lists = switch(
-        move || selected.get(),
-        move |pane| match pane {
-            0 => bookmarks_list(browser, query, editing).any(),
-            1 => history_list(browser, query).any(),
-            _ => crate::downloads::downloads_list(query).any(),
+    let editor = Signal::new(None::<Bookmark>);
+    let root = switch(
+        move || editor.get(),
+        move |item| match item {
+            Some(bookmark) => bookmark_editor(bookmark, editor).any(),
+            None => library_lists(browser, selected, query, editing, editor),
         },
     )
     .grow(Dimension::Both);
-    let prompt = move || match selected.get() {
-        0 => res::str::search_bookmarks().format(),
-        1 => res::str::search_history().format(),
-        _ => res::str::search_downloads().format(),
-    };
-    let switcher = picker(
-        selected,
-        [
-            (0usize, res::str::bookmarks()),
-            (1, res::str::history()),
-            (2, res::str::downloads()),
-        ],
-    )
-    .segmented()
-    .grow(Dimension::Width)
-    .id(day::id!(library_pane))
-    .padding(Insets::new(
-        Space::S.points(),
-        Space::M.points(),
-        0.0,
-        Space::M.points(),
-    ));
-    let root = if TOUCH {
-        column((
-            switcher,
-            lists.searchable(Search::new(query).prompt(prompt)),
-        ))
-        .spacing(Space::S)
-        .grow(Dimension::Both)
-        .any()
-    } else {
-        // A desktop sheet has no bar of its own: Done and Clear sit beside the switch.
-        column((
-            row((
-                switcher,
-                when(
-                    move || selected.get() == 1,
-                    || {
-                        button(res::str::clear_history_button())
-                            .action(choose_clear_range)
-                            .id(day::id!(clear_history))
-                    },
-                ),
-                when(
-                    move || selected.get() == 2,
-                    || {
-                        button(res::str::clear_downloads())
-                            .enabled(crate::downloads::any_finished)
-                            .action(crate::downloads::clear)
-                            .id(day::id!(clear_downloads))
-                    },
-                ),
-                button(res::str::done())
-                    .prominent()
-                    .action(close)
-                    .id(day::id!(library_done)),
-            ))
-            .spacing(Space::S)
-            .align(VAlign::Center),
-            text_field(query)
-                .placeholder(prompt)
-                .id(day::id!(library_search))
-                .padding(Insets::new(0.0, Space::M.points(), 0.0, Space::M.points())),
-            lists,
-        ))
-        .spacing(Space::S)
-        .grow(Dimension::Both)
-        .any()
-    };
     // Each pane keeps its own search and leaves editing.
     watch(
         move || selected.get(),
@@ -395,7 +323,7 @@ pub fn library_page(browser: Browser, pane: Pane) -> impl Piece {
             _ => res::str::downloads().format(),
         })
         .toolbar(move || {
-            if !TOUCH {
+            if !TOUCH || editor.with(Option::is_some) {
                 return Vec::new();
             }
             let mut items = vec![
@@ -456,7 +384,171 @@ fn choose_clear_range() {
     });
 }
 
-fn bookmarks_list(browser: Browser, query: Signal<String>, editing: Signal<bool>) -> impl Piece {
+fn library_lists(
+    browser: Browser,
+    selected: Signal<usize>,
+    query: Signal<String>,
+    editing: Signal<bool>,
+    editor: Signal<Option<Bookmark>>,
+) -> AnyPiece {
+    let close = move || browser.library.set(None);
+    let lists = switch(
+        move || selected.get(),
+        move |pane| match pane {
+            0 => bookmark_rows(browser, query, editing, editor).any(),
+            1 => history_list(browser, query).any(),
+            _ => crate::downloads::downloads_list(query).any(),
+        },
+    )
+    .grow(Dimension::Both);
+    let prompt = move || match selected.get() {
+        0 => res::str::search_bookmarks().format(),
+        1 => res::str::search_history().format(),
+        _ => res::str::search_downloads().format(),
+    };
+    let switcher = picker(
+        selected,
+        [
+            (0usize, res::str::bookmarks()),
+            (1, res::str::history()),
+            (2, res::str::downloads()),
+        ],
+    )
+    .segmented()
+    .grow(Dimension::Width)
+    .id(day::id!(library_pane))
+    .padding(Insets::new(
+        Space::S.points(),
+        Space::M.points(),
+        0.0,
+        Space::M.points(),
+    ));
+    if TOUCH {
+        column((
+            switcher,
+            lists.searchable(Search::new(query).prompt(prompt)),
+        ))
+        .spacing(Space::S)
+        .grow(Dimension::Both)
+        .any()
+    } else {
+        // A desktop sheet has no bar of its own: Done and Clear sit beside the switch.
+        column((
+            row((
+                switcher,
+                when(
+                    move || selected.get() == 1,
+                    || {
+                        button(res::str::clear_history_button())
+                            .action(choose_clear_range)
+                            .id(day::id!(clear_history))
+                    },
+                ),
+                when(
+                    move || selected.get() == 2,
+                    || {
+                        button(res::str::clear_downloads())
+                            .enabled(crate::downloads::any_finished)
+                            .action(crate::downloads::clear)
+                            .id(day::id!(clear_downloads))
+                    },
+                ),
+                button(res::str::done())
+                    .prominent()
+                    .action(close)
+                    .id(day::id!(library_done)),
+            ))
+            .spacing(Space::S)
+            .align(VAlign::Center),
+            text_field(query)
+                .placeholder(prompt)
+                .id(day::id!(library_search))
+                .padding(Insets::new(0.0, Space::M.points(), 0.0, Space::M.points())),
+            lists,
+        ))
+        .spacing(Space::S)
+        .grow(Dimension::Both)
+        .any()
+    }
+}
+
+fn bookmark_editor(bookmark: &Bookmark, editor: Signal<Option<Bookmark>>) -> impl Piece {
+    let id = bookmark.id;
+    let title = Signal::new(bookmark.title.clone());
+    let address = Signal::new(bookmark.url.clone());
+    let error = Signal::new(String::new());
+    let saving = Signal::new(false);
+    watch(move || address.get(), move |_, _| error.set(String::new()));
+    let save = move || {
+        if saving.get_untracked() {
+            return;
+        }
+        let Some(url) = address::bookmark_url(&address.get_untracked()) else {
+            error.set(res::str::bookmark_invalid().format());
+            return;
+        };
+        saving.set(true);
+        let name = title.get_untracked();
+        let result = store::write(move |db| store::edit_bookmark(db, id, &name, &url));
+        day::task(async move {
+            let result = result.await;
+            changed();
+            if saving.try_get().is_none() {
+                return;
+            }
+            saving.set(false);
+            match result {
+                Ok(true) => editor.set(None),
+                Ok(false) => error.set(res::str::bookmark_duplicate().format()),
+                Err(_) => error.set(res::str::bookmark_failed().format()),
+            }
+        });
+    };
+    scroll(
+        column((
+            label(res::str::edit_bookmark()).font(Font::Headline),
+            label(res::str::bookmark_name()),
+            text_field(title)
+                .enabled(move || !saving.get())
+                .a11y(|a| a.label(res::str::bookmark_name()))
+                .id(day::id!(bookmark_name)),
+            label(res::str::bookmark_address()),
+            text_field(address)
+                .enabled(move || !saving.get())
+                .input_purpose(InputPurpose::Url)
+                .on_submit(save)
+                .a11y(|a| a.label(res::str::bookmark_address()))
+                .id(day::id!(bookmark_address)),
+            label(error).id(day::id!(bookmark_error)),
+            row((
+                button(res::str::cancel())
+                    .enabled(move || !saving.get())
+                    .action(move || editor.set(None))
+                    .id(day::id!(bookmark_cancel)),
+                spacer(),
+                button(res::str::save_bookmark())
+                    .prominent()
+                    .enabled(move || !saving.get())
+                    .action(save)
+                    .id(day::id!(bookmark_save)),
+            ))
+            .spacing(Space::M),
+        ))
+        .align(HAlign::Leading)
+        .spacing(Space::M)
+        .padding(Space::L)
+        .grow(Dimension::Width),
+    )
+    .grow(Dimension::Both)
+    .id(day::id!(bookmark_editor))
+}
+
+fn bookmark_rows(
+    browser: Browser,
+    query: Signal<String>,
+    editing: Signal<bool>,
+    editor: Signal<Option<Bookmark>>,
+) -> impl Piece {
     let marks = bookmarks();
     let shown = move || {
         let q = query.get().to_lowercase();
@@ -475,12 +567,21 @@ fn bookmarks_list(browser: Browser, query: Signal<String>, editing: Signal<bool>
         list(
             items(shown, |b: &Bookmark| b.id),
             move |slot: ItemSlot<Bookmark, u64>| {
-                page_row(
-                    move || slot.field(|b| b.title.clone()),
-                    move || slot.field(|b| b.url.clone()),
-                    None::<fn() -> String>,
-                )
-                .context_menu(move || bookmark_menu(browser, slot.get()))
+                row((
+                    page_row(
+                        move || slot.field(|b| b.title.clone()),
+                        move || slot.field(|b| b.url.clone()),
+                        None::<fn() -> String>,
+                    )
+                    .grow(Dimension::Width),
+                    button(res::str::edit())
+                        .plain()
+                        .action(move || editor.set(Some(slot.get())))
+                        .id_of(move || day::id!(bookmark_edit, slot.key())),
+                ))
+                .align(VAlign::Center)
+                .spacing(Space::S)
+                .context_menu(move || bookmark_menu(browser, slot.get(), editor))
                 .id_of(move || day::id!(bookmark_row, slot.key()))
             },
         )
@@ -523,12 +624,22 @@ fn bookmarks_list(browser: Browser, query: Signal<String>, editing: Signal<bool>
     ))
 }
 
-fn bookmark_menu(browser: Browser, b: Bookmark) -> Vec<MenuEntry> {
+fn bookmark_menu(
+    browser: Browser,
+    b: Bookmark,
+    editor: Signal<Option<Bookmark>>,
+) -> Vec<MenuEntry> {
     let (url, id) = (b.url.clone(), b.id);
     let copy = b.url.clone();
     vec![
+        menu_item(res::str::edit_bookmark()).action(move || editor.set(Some(b.clone()))),
         menu_item(res::str::open_in_new_tab()).action(move || {
-            browser.open(&url, true, false, None);
+            browser.open(
+                &url,
+                true,
+                browser.current_untracked().is_some_and(|t| t.private),
+                None,
+            );
             browser.library.set(None);
         }),
         menu_item(res::str::copy_link()).action(move || {
@@ -592,7 +703,12 @@ fn history_list(browser: Browser, query: Signal<String>) -> impl Piece {
                     let copy = url.clone();
                     vec![
                         menu_item(res::str::open_in_new_tab()).action(move || {
-                            browser.open(&url, true, false, None);
+                            browser.open(
+                                &url,
+                                true,
+                                browser.current_untracked().is_some_and(|t| t.private),
+                                None,
+                            );
                             browser.library.set(None);
                         }),
                         menu_item(res::str::copy_link()).action(move || {

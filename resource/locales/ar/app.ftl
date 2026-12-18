@@ -297,9 +297,6 @@ error_crashed_message = تسببت مشكلة في الصفحة في إغلاق�
 error_other_title = تعذّر فتح هذه الصفحة
 error_other_message = لم يتمكن Net Skip من فتح الصفحة على ”{ $host }“.
 try_again = حاول مرة أخرى
-visit_anyway = زيارة الموقع على أي حال
-visit_anyway_title = زيارة هذا الموقع؟
-visit_anyway_message = لن يكون اتصالك بـ ”{ $host }“ خاصًا.
 
 ## The user agent setting
 settings_websites = المواقع
@@ -316,3 +313,27 @@ permission_microphone = يحتاج Net Skip إلى الوصول إلى المي�
 permission_location_when_in_use = يستخدم Net Skip موقعك لتوفير ميزات تعتمد على الموقع للمواقع التي تزورها، مثل الخرائط ونتائج البحث المحلية ومعلومات الطقس عند منحها الإذن.
 permission_motion = يستخدم Net Skip بيانات الحركة والاتجاه حتى تتمكن المواقع التي تزورها من تقديم تجارب تفاعلية تستجيب لطريقة تحريك وإمالة جهازك عند منحها الإذن.
 permission_NSSpeechRecognitionUsageDescription = يستخدم Net Skip التعرف على الكلام حتى تتمكن من إملاء عناوين URL واستفسارات البحث ومدخلات النماذج صوتياً بدلاً من الكتابة.
+
+## Page and tab actions
+search_tabs = البحث في علامات التبويب
+open_private = فتح في علامة تبويب خاصة
+open_image = فتح الصورة في علامة تبويب جديدة
+save_image = حفظ الصورة
+force_reload = إعادة التحميل دون ذاكرة التخزين المؤقت
+print_page = طباعة…
+save_pdf = حفظ بصيغة PDF…
+print_failed = تعذرت طباعة الصفحة أو تصديرها.
+edit_bookmark = تعديل الإشارة المرجعية
+bookmark_name = الاسم
+bookmark_address = العنوان
+save_bookmark = حفظ
+bookmark_invalid = أدخل عنوان ويب صالحًا.
+bookmark_duplicate = هذا العنوان محفوظ في الإشارات المرجعية.
+bookmark_failed = تعذر حفظ الإشارة المرجعية.
+data_cleared = تم مسح بيانات المواقع.
+clear_failed = تعذر مسح بيانات المواقع.
+allow = سماح
+allow_camera = هل تسمح لـ { $origin } باستخدام الكاميرا؟
+allow_microphone = هل تسمح لـ { $origin } باستخدام الميكروفون؟
+allow_media = هل تسمح لـ { $origin } باستخدام الكاميرا والميكروفون؟
+media_retry = بعد السماح، حاول مجددًا في هذه الصفحة. ينتهي الإذن عند إعادة تحميلها.

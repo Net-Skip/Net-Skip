@@ -275,6 +275,36 @@ fn matches_words(words: &[String], c: &Candidate) -> bool {
     words.iter().all(|w| title.contains(w) || url.contains(w))
 }
 
+/// Match all query words against the tab title and address, in any order.
+pub fn tab_matches(query: &str, title: &str, url: &str) -> bool {
+    let title = title.to_lowercase();
+    let url = url.to_lowercase();
+    query
+        .to_lowercase()
+        .split_whitespace()
+        .all(|word| title.contains(word) || url.contains(word))
+}
+
+/// Live pages also participate when the library has never seen them, or was cleared.
+/// Add them after computing inline completion so a background tab cannot rewrite input.
+pub fn with_open_tabs(candidates: &[Candidate], tabs: &[(String, String)]) -> Vec<Candidate> {
+    let mut pages = candidates.to_vec();
+    for (url, title) in tabs {
+        if let Some(page) = pages.iter_mut().find(|page| page.url == *url) {
+            if !title.is_empty() {
+                page.title.clone_from(title);
+            }
+        } else {
+            pages.push(Candidate {
+                url: url.clone(),
+                title: title.clone(),
+                ..Default::default()
+            });
+        }
+    }
+    pages
+}
+
 /// The suggestion list for `typed`.
 ///
 /// Order: the top hit (the inline completion's page, or the typed address itself when it is
@@ -311,7 +341,11 @@ pub fn rows(
         out.push(Row::Page {
             url: hit.url.clone(),
             title,
-            kind: RowKind::TopHit,
+            kind: if open(&hit.url) {
+                RowKind::OpenTab
+            } else {
+                RowKind::TopHit
+            },
         });
         seen.push(key(&hit.url));
     } else if let Some(Input::Navigate(url)) = &classified {

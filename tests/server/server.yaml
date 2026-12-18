@@ -65,15 +65,15 @@ flow:
   - input: { id: sign_in_password, text: "lovelace" }
   - tap: { id: sign_in_submit }
   - web_eval: { id: "page:1", script: "document.getElementById('who').textContent", text: "Signed in as ada", timeout_secs: 20 }
-  # A certificate nobody vouches for: the error page, then visiting anyway.
+  # A certificate nobody vouches for: no silent downgrade or app-wide exception.
   - focus: { id: address }
   - input: { id: address, text: "https://127.0.0.1:8766/" }
   - submit: { id: address }
   - wait_for: { id: "error_page:1", timeout_secs: 30 }
   - assert_text: { id: "error_title:1", key: error_certificate_title }
   - screenshot: { name: certificate }
-  - tap: { id: "error_visit_anyway:1" }
-  - assert_presented: {}
-  - respond: { button: 1 }
-  - web_eval: { id: "page:1", script: "document.title", text: "Duties server", timeout_secs: 30 }
-  - assert_missing: { id: "error_page:1" }
+  - wait_for: { id: "error_back:1" }
+  - assert_missing: { id: address_lock }
+  - tap: { id: "error_retry:1" }
+  - wait_for: { id: "error_page:1", timeout_secs: 30 }
+  - assert_text: { id: "error_title:1", key: error_certificate_title }

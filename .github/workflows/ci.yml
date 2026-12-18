@@ -65,6 +65,7 @@ jobs:
       scripts-once: >-
         dayscript/smoke.yaml
         dayscript/browse.yaml
+        dayscript/browser-actions.yaml
         dayscript/tabs.yaml
         dayscript/address-bar.yaml
         dayscript/library.yaml
