@@ -1,9 +1,54 @@
 // Copyright © The Daybrite Project
 // SPDX-License-Identifier: GPL-2.0-or-later
 //! Per-platform touches Day's portable pieces leave to the app (https://daybrite.dev/docs/reference/tweaks):
-//! the address field's appearance and the Android library sheet's initial layout.
+//! the address field's appearance, click modifiers and the Android library sheet's layout.
 
 use day::prelude::*;
+
+/// Day's tap and list-activation callbacks do not carry mouse modifiers. Read
+/// only the click being dispatched, so keyboard and scripted activations are plain.
+#[cfg(feature = "appkit")]
+fn click_modifiers() -> usize {
+    use objc2::{class, msg_send, runtime::AnyObject};
+    // SAFETY: the AppKit action runs on the main thread. Both objects are
+    // borrowed only for this call. NSEventType and modifierFlags are NSUInteger.
+    unsafe {
+        let app: *mut AnyObject = msg_send![class!(NSApplication), sharedApplication];
+        let event: *mut AnyObject = msg_send![app, currentEvent];
+        if !event.is_null() {
+            let kind: usize = msg_send![event, type];
+            if matches!(kind, 1 | 2) {
+                // leftMouseDown / leftMouseUp
+                return msg_send![event, modifierFlags];
+            }
+        }
+    }
+    0
+}
+
+#[cfg(not(feature = "appkit"))]
+fn click_modifiers() -> usize {
+    0
+}
+
+pub fn click_destination() -> crate::browser::Destination {
+    use crate::browser::Destination;
+    const COMMAND: usize = 1 << 20;
+    const SHIFT: usize = 1 << 17;
+    let flags = click_modifiers();
+    if flags & COMMAND == 0 {
+        Destination::Current
+    } else if flags & SHIFT == 0 {
+        Destination::Background
+    } else {
+        Destination::Foreground
+    }
+}
+
+pub fn option_click() -> bool {
+    const OPTION: usize = 1 << 19;
+    click_modifiers() & OPTION != 0
+}
 
 /// A Day 0.8.1 Android sheet can finish its first layout with a child still marked
 /// for layout and its parent clear. RecyclerView updates then stop at that child,
@@ -188,3 +233,33 @@ pub trait AddressFieldLook: Decorate + Sized {
 }
 
 impl<P: Decorate> AddressFieldLook for P {}
+
+/// A button's frame sets its hit area. AppKit sizes an SF Symbol separately,
+/// using the control's small default font unless it has a symbol configuration.
+/// Set this on the button so a reactive replacement image inherits it too.
+#[cfg(feature = "appkit")]
+pub fn toolbar_symbol(points: f64) -> impl FnOnce(day::RNode) {
+    use day_toolkit_appkit::ext::appkit;
+    use objc2::{class, msg_send, runtime::AnyObject, sel};
+
+    #[link(name = "AppKit", kind = "framework")]
+    unsafe extern "C" {
+        static NSFontWeightMedium: f64;
+    }
+    appkit(move |view, _, _| {
+        let button: &AnyObject = view;
+        // SAFETY: AppKit supplies a live view on the main thread. Check the
+        // control API before applying the borrowed, autoreleased configuration.
+        unsafe {
+            let accepts: bool =
+                msg_send![button, respondsToSelector: sel!(setSymbolConfiguration:)];
+            if accepts {
+                let config: *mut AnyObject = msg_send![class!(NSImageSymbolConfiguration),
+                    configurationWithPointSize: points, weight: NSFontWeightMedium];
+                let _: () = msg_send![button, setSymbolConfiguration: config];
+                let tint: *mut AnyObject = msg_send![class!(NSColor), controlTextColor];
+                let _: () = msg_send![button, setContentTintColor: tint];
+            }
+        }
+    })
+}

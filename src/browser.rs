@@ -331,10 +331,19 @@ pub fn is_blank(url: &str) -> bool {
 struct Seed {
     url: String,
     title: String,
+    typed: bool,
     private: bool,
     opener: Option<u64>,
     /// A tab restored from the last session: its page loads when the tab is first shown.
     lazy: bool,
+}
+
+/// The user's explicit choice takes precedence over the link-opening preference.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Destination {
+    Current,
+    Background,
+    Foreground,
 }
 
 /// How many web views a window keeps in memory. A phone or tablet reloads the pages of the
@@ -589,6 +598,7 @@ impl Browser {
             Seed {
                 url: url.to_string(),
                 title: String::new(),
+                typed: false,
                 private,
                 opener,
                 lazy: false,
@@ -612,6 +622,7 @@ impl Browser {
             Seed {
                 url: url.to_string(),
                 title: title.to_string(),
+                typed: false,
                 private: false,
                 opener: None,
                 lazy,
@@ -730,7 +741,12 @@ impl Browser {
 
     /// Close every tab but `key`.
     pub fn close_others(self, key: &str) {
-        for k in self.tabs.keys() {
+        // A close control may have belonged to a tab just removed by another action.
+        let keys = self.tabs.keys();
+        if !keys.iter().any(|k| k == key) {
+            return;
+        }
+        for k in keys {
             if k != key {
                 self.close(&k);
             }
@@ -806,6 +822,7 @@ impl Browser {
             self.snapshot_current();
         }
         self.tabs.select(&key.to_string());
+        self.overview.set(false);
     }
 
     /// Select the next tab, or the previous one, picturing the page being left first.
@@ -814,6 +831,7 @@ impl Browser {
             self.snapshot_current();
         }
         self.tabs.select_next(backwards);
+        self.overview.set(false);
     }
 
     /// Load `url` in the selected tab, or a new one when there is none.
@@ -854,22 +872,41 @@ impl Browser {
         self.library.set(None);
     }
 
-    /// Do what submitting the address bar asks: search or navigate.
-    pub fn go(self, input: Input, typed: bool) {
-        match input {
-            Input::Navigate(url) => {
-                let upgraded = if settings::UPGRADE_HTTPS.get_untracked() {
-                    address::upgrade_to_https(&url)
-                } else {
-                    url.clone()
-                };
-                self.load_in_current(&upgraded, typed);
-            }
-            Input::Search(terms) => {
-                let url = untrack(settings::engine).query_url(&terms);
-                self.load_in_current(&url, typed);
-            }
+    /// Open an address or bookmark beside its source, preserving private browsing.
+    pub fn open_address(self, url: &str, destination: Destination) {
+        if destination == Destination::Current || address::is_system_url(url) {
+            self.load_in_current(url, true);
+            return;
         }
+        let source = self.current_untracked();
+        let foreground = destination == Destination::Foreground || source.is_none();
+        self.open_seed(
+            Seed {
+                url: url.to_owned(),
+                title: String::new(),
+                typed: true,
+                private: source.is_some_and(|tab| tab.private),
+                opener: source.map(|tab| tab.id),
+                lazy: false,
+            },
+            foreground,
+            None,
+        );
+        if foreground {
+            self.library.set(None);
+        }
+    }
+
+    /// Resolve searches and HTTPS upgrades identically for all three destinations.
+    fn go(self, input: Input, destination: Destination) {
+        let url = match input {
+            Input::Navigate(url) if settings::UPGRADE_HTTPS.get_untracked() => {
+                address::upgrade_to_https(&url)
+            }
+            Input::Navigate(url) => url,
+            Input::Search(terms) => untrack(settings::engine).query_url(&terms),
+        };
+        self.open_address(&url, destination);
     }
 
     /// The home page, or the start page when none is set.
@@ -1061,6 +1098,7 @@ impl Browser {
             .unwrap_or(Seed {
                 url: String::new(),
                 title: String::new(),
+                typed: false,
                 private: false,
                 opener: None,
                 lazy: false,
@@ -1091,7 +1129,7 @@ impl Browser {
             start: Signal::new(blank),
             has_view: Signal::new(!blank && !asleep),
             from_start: Signal::new(false),
-            typed: Signal::new(false),
+            typed: Signal::new(seed.typed),
             zoom: Signal::new(settings::PAGE_ZOOM.get_untracked()),
             desktop: Signal::new(settings::DESKTOP_SITES.get_untracked()),
             find: Find {
@@ -1192,7 +1230,9 @@ impl Browser {
         if tab.error.get_untracked().is_some() {
             return;
         }
-        tab.loaded_url.set(tab.url_untracked());
+        let url = tab.url_untracked();
+        let title = tab.title.get_untracked();
+        tab.loaded_url.set(url.clone());
         // A page loaded again after its web view was let go returns to where it was scrolled.
         let scroll = tab.restore_scroll.get_untracked();
         if scroll > 1.0 {
@@ -1202,8 +1242,9 @@ impl Browser {
             });
         }
         day::task(async move {
-            let url = tab.url_untracked();
-            let title = tab.title.get_untracked();
+            // A history write, a script reply or the paint delay can outlive
+            // the tab or its page, especially when closing several tabs at once.
+            let current = || tab.loaded_url.try_with(|loaded| loaded == &url) == Some(true);
             if let Some(visit) = history::visit(&url, &title, typed, tab.private) {
                 let done = store::write(move |db| {
                     store::record_visit(
@@ -1219,21 +1260,27 @@ impl Browser {
                 }
                 library::changed();
             }
+            if !current() {
+                return;
+            }
             // Each site opens at the zoom last chosen for it, else the default.
             if let Some(site) = address::site(&url) {
                 tab.zoom.set(settings::site_zoom(&site));
             }
-            if !tab.private
-                && let Ok(info) = js.eval(scripts::PAGE_INFO).await
-            {
-                crate::favicons::load(tab, &url, &info);
-            }
             if tab.find.open.get_untracked() {
                 tab.find.open.set(false);
             }
+            if !tab.private
+                && let Ok(info) = js.eval(scripts::PAGE_INFO).await
+                && current()
+            {
+                crate::favicons::load(tab, &url, &info);
+            }
             // Let the page paint before the tab grid's picture of it is taken.
             day::sleep(700).await;
-            snapshot(tab);
+            if current() {
+                snapshot(tab);
+            }
         });
         let _ = self;
     }
@@ -1282,7 +1329,7 @@ const OVERVIEW_SNAPSHOT_WAIT_MS: u32 = 400;
 
 /// Whether the tab has a page to picture.
 fn can_snapshot(tab: Tab) -> bool {
-    !tab.private && tab.has_view.get_untracked() && !tab.start.get_untracked()
+    !tab.private && tab.has_view.try_get() == Some(true) && !tab.start.get_untracked()
 }
 
 /// Picture the tab's page for the tab grid, in the background.
@@ -1295,8 +1342,10 @@ fn snapshot(tab: Tab) {
 /// Picture the tab's page for the tab grid, scaled to a card's width on a 3× screen. A page
 /// the engine cannot picture now (one off screen) keeps its last picture.
 async fn take_snapshot(tab: Tab) {
-    if let Ok(png) = tab.js.snapshot(480).await
+    if can_snapshot(tab)
+        && let Ok(png) = tab.js.snapshot(480).await
         && !png.is_empty()
+        && can_snapshot(tab)
     {
         tab.snapshot.set(Some(Icon(Rc::from(png))));
     }
@@ -1578,10 +1627,10 @@ impl Omnibox {
     }
 
     /// Return in the field: the highlighted row, else the inline completion, else the text.
-    pub fn submit(self, browser: Browser) {
+    pub fn submit(self, browser: Browser, destination: Destination) {
         let rows = self.rows.get_untracked();
         if let Some(row) = self.highlight.get_untracked().and_then(|i| rows.get(i)) {
-            self.choose(browser, row.clone());
+            self.choose(browser, row.clone(), destination);
             return;
         }
         let text = self.text.get_untracked();
@@ -1589,25 +1638,25 @@ impl Omnibox {
             && inline.text == text
         {
             self.end_editing(browser);
-            browser.go(Input::Navigate(inline.url), true);
+            browser.go(Input::Navigate(inline.url), destination);
             return;
         }
         let Some(input) = address::classify(&text) else {
             return;
         };
         self.end_editing(browser);
-        browser.go(input, true);
+        browser.go(input, destination);
     }
 
     /// A row was chosen, by tap or Return.
-    pub fn choose(self, browser: Browser, row: Row) {
+    pub fn choose(self, browser: Browser, row: Row, destination: Destination) {
         self.end_editing(browser);
         match row {
             Row::Page {
                 url,
                 kind: RowKind::OpenTab,
                 ..
-            } => {
+            } if destination == Destination::Current => {
                 let key = untrack(|| {
                     let want = address::history_key(&url);
                     browser
@@ -1626,8 +1675,10 @@ impl Omnibox {
                     None => browser.load_in_current(&url, true),
                 }
             }
-            Row::Page { url, .. } | Row::Visit { url } => browser.go(Input::Navigate(url), true),
-            Row::Search { terms, .. } => browser.go(Input::Search(terms), true),
+            Row::Page { url, .. } | Row::Visit { url } => {
+                browser.go(Input::Navigate(url), destination)
+            }
+            Row::Search { terms, .. } => browser.go(Input::Search(terms), destination),
         }
     }
 }

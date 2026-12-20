@@ -35,6 +35,33 @@ Qt WebEngine on Linux, ArkWeb on HarmonyOS), and the browser around it is built 
   supports them, use link and image menus, reload without the cache, print or save as PDF.
 - HTTPS upgrades stop on failure. Certificate warnings offer a retry or a way back.
 
+## Keyboard shortcuts
+
+| Action | macOS | Windows and Linux |
+| --- | --- | --- |
+| Previous tab | `⌘⇧[` or `Ctrl+Shift+Tab` | `Ctrl+Shift+Tab` |
+| Next tab | `⌘⇧]` or `Ctrl+Tab` | `Ctrl+Tab` |
+| Open address or search in a background tab | `⌘Return` | `Ctrl+Enter` |
+| Open address or search in a foreground tab | `⌘⇧Return` | `Ctrl+Shift+Enter` |
+| Close other tabs | `⌘⌥W` | `Ctrl+Alt+W` |
+| Toggle tab overview | `⌘⇧\` | `Ctrl+Shift+\` |
+| Back and Forward | `⌘[` / `⌘]` or `⌘←` / `⌘→` outside text fields | `Alt+←` / `Alt+→` |
+| Show Downloads | `⌘⌥L` or `⌘J` | `Ctrl+J` |
+| Reload without cache | `⌘⌥R` or `⌘⇧R` | `Ctrl+Shift+R` |
+| Stop loading | `Esc` or `⌘.` | `Ctrl+.` |
+| Zoom in | `⌘=` or `⌘+` | `Ctrl++` |
+| Next match in Find | `⌘G` | `Ctrl+G` |
+| Previous match in Find | `⌘⇧G` or `Shift+Return` in the Find field | `Ctrl+Shift+G` |
+
+Escape dismisses the frontmost control first. It cancels a bookmark edit before
+closing the library, dismisses address suggestions before leaving the field,
+and closes Find or tab overview before stopping a load on macOS.
+
+On macOS, Command-click a bookmark or Favorite to open it in the background.
+Add Shift to switch to it immediately. New tabs opened this way or from the
+address field inherit the source tab’s private browsing mode. Option-click
+a tab’s close button to keep that tab and close the others.
+
 ## Building
 
 Install the [Day CLI](https://daybrite.dev/docs/tutorials/first-app), then:

@@ -20,7 +20,9 @@ use netskip_model::address;
 use netskip_model::complete::{Row, RowKind};
 
 use crate::browser::private_supported;
-use crate::browser::{Browser, Omnibox, PageError, PageErrorKind, Tab, is_blank, row_text};
+use crate::browser::{
+    Browser, Destination, Omnibox, PageError, PageErrorKind, Tab, is_blank, row_text,
+};
 use crate::library::{self, Pane};
 use crate::native::AddressFieldLook;
 use crate::{favicons, fixtures, page_actions, res, scripts, settings};
@@ -63,6 +65,26 @@ pub fn window(browser: Browser) -> impl Piece {
     watch(
         move || browser.overview.get(),
         move |open, _| overview.set(open.then_some(Overview::Tabs)),
+    );
+    // WinUI moves focus to the first text box when the tab search disappears.
+    // Let that focus transfer settle, then return a loaded page to its resting
+    // address. A new tab still needs the field ready for typing.
+    #[cfg(feature = "winui")]
+    watch(
+        move || browser.overview.get(),
+        move |open, before| {
+            if !open && before == Some(&true) {
+                day::task(async move {
+                    day::sleep(0).await;
+                    if browser.overview.try_get() == Some(false)
+                        && browser.omnibox.focused.get_untracked()
+                        && browser.current_untracked().is_some_and(|t| t.has_page())
+                    {
+                        browser.omnibox.end_editing(browser);
+                    }
+                });
+            }
+        },
     );
     watch(
         move || overview.get(),
@@ -163,10 +185,7 @@ pub fn window(browser: Browser) -> impl Piece {
         .strip_id(day::id!(tabs))
         .grow(Dimension::Both),
         cover(overview, move |_| overview_page(browser)).background(|_| SystemColor::Background),
-        cover(browser.library, move |pane: &Pane| {
-            library::library_page(browser, *pane)
-        })
-        .sheet(),
+        library::sheet(browser),
         cover(browser.sign_in, move |_: &SignIn| sign_in_page(browser)).sheet(),
     ))
     .grow(Dimension::Both)
@@ -513,12 +532,12 @@ fn tab_icon(tab: Tab, size: f64) -> impl Piece {
         move || (tab.icon.get(), tab.has_page(), tab.private),
         move |(icon, page, private)| match (icon, page, private) {
             (_, _, true) => vector(res::vectors::incognito)
-                .tint(Color::hex(0x8e8e93))
+                .tint(SystemColor::SecondaryText)
                 .frame(size, size)
                 .any(),
             (Some(icon), true, false) => image(icon.0.to_vec()).frame(size, size).any(),
             (_, false, false) => vector(res::vectors::globe)
-                .tint(Color::hex(0x8e8e93))
+                .tint(SystemColor::SecondaryText)
                 .frame(size, size)
                 .any(),
             (None, true, false) => label(move || address::monogram(&tab.url()))
@@ -536,20 +555,68 @@ fn tab_icon(tab: Tab, size: f64) -> impl Piece {
     )
 }
 
-/// Let the system size each SF Symbol optically, but keep a constant
-/// 32-point pitch (30-point button + 2-point gap) and a generous hit area.
+// The field and the completion panel share the same horizontal bounds.
+const ADDRESS_MAX: f64 = 820.0;
+const BAR_SIDE: f64 = 10.0;
+const TOOL_SIDE: f64 = if cfg!(feature = "uikit") {
+    44.0
+} else if TOUCH {
+    48.0
+} else if cfg!(feature = "gtk") {
+    36.0
+} else {
+    32.0
+};
+const TOOL_GAP: f64 = if cfg!(any(feature = "gtk", feature = "qt")) {
+    4.0
+} else {
+    2.0
+};
+// These native inputs draw their own frame and focus treatment. A second
+// rounded surface around the entire row makes the field look double-boxed.
+const NATIVE_FRAME: bool = cfg!(any(feature = "qt", feature = "winui", feature = "arkui"));
+
+/// Keep the symbol size separate from the pointer or touch target.
 trait ToolbarLook: Sized {
+    fn toolbar_glyph(self) -> Self;
     fn toolbar_slot(self) -> Self;
+    fn accessory_slot(self) -> Self;
 }
 
 impl<P: Piece> ToolbarLook for Decorated<P> {
+    fn toolbar_glyph(self) -> Self {
+        #[cfg(feature = "appkit")]
+        {
+            self.tweak(crate::native::toolbar_symbol(16.0))
+        }
+        #[cfg(not(feature = "appkit"))]
+        {
+            self
+        }
+    }
+
     fn toolbar_slot(self) -> Self {
-        self.apply_if(cfg!(feature = "appkit"), |b| b.frame(30.0, 30.0))
+        self.toolbar_glyph().frame(TOOL_SIDE, TOOL_SIDE)
+    }
+
+    fn accessory_slot(self) -> Self {
+        #[cfg(feature = "appkit")]
+        let button = self.tweak(crate::native::toolbar_symbol(13.0));
+        #[cfg(not(feature = "appkit"))]
+        let button = self;
+        let side = if TOUCH {
+            40.0
+        } else if cfg!(feature = "appkit") {
+            24.0
+        } else {
+            TOOL_SIDE
+        };
+        button.frame(side, side)
     }
 }
 
-/// AppKit draws the entire toolbar with SF Symbols, including the book and
-/// overlapping squares. Other toolkits keep the existing bundled artwork.
+/// Use SF Symbols and Fluent glyphs where available. For example, the Qt
+/// theme's "tabs" symbol means New Tab, so keep the overlapping squares there.
 fn tool_glyph(
     text: LocalizedText,
     symbol: Symbol,
@@ -557,7 +624,11 @@ fn tool_glyph(
     action: impl Fn() + 'static,
 ) -> impl Piece {
     let control = button(text);
-    let control = if cfg!(feature = "appkit") {
+    let control = if cfg!(any(
+        feature = "appkit",
+        feature = "uikit",
+        feature = "winui"
+    )) {
         control.icon(symbol)
     } else {
         control.image(glyph)
@@ -639,7 +710,7 @@ fn address_input(browser: Browser) -> impl Piece {
         })
         .input_purpose(InputPurpose::Url)
         .submit_label(SubmitLabel::Go)
-        .on_submit(move || omnibox.submit(browser))
+        .on_submit(move || omnibox.submit(browser, Destination::Current))
         .select(omnibox.select_seq, move || {
             let (start, end) = omnibox.selection.get_untracked();
             start..end
@@ -657,28 +728,41 @@ fn address_input(browser: Browser) -> impl Piece {
         .focused(omnibox.focused)
         .frameless()
         .id(day::id!(address))
+        // Day measures an AppKit text field at a minimum of 22 pt including
+        // its bezel. The borderless cell draws its 16 pt line at the top.
+        .apply_if(cfg!(feature = "appkit"), |field| field.height(16.0))
         .grow(Dimension::Width)
 }
 
-fn address_field(browser: Browser) -> impl Piece {
+/// Reserve the same space for the two glyphs. The magnifier has more
+/// whitespace in its view box, so it needs a larger drawing size.
+fn address_indicator(browser: Browser) -> impl Piece {
     let omnibox = browser.omnibox;
     let secure = move || browser.current().is_some_and(|t| t.secure());
-    let leading = switch(
+    let size = if TOUCH { 20.0 } else { 18.0 };
+    switch(
         move || (omnibox.focused.get(), secure()),
         move |(editing, secure)| match (editing, secure) {
             (false, true) => vector(res::vectors::lock)
-                .tint(Color::hex(0x8e8e93))
-                .frame(14.0, 14.0)
+                .tint(SystemColor::SecondaryText)
+                .frame(size - 3.0, size - 3.0)
                 .a11y(|a| a.label(res::str::secure_connection()))
                 .id(day::id!(address_lock))
                 .any(),
             _ => vector(res::vectors::search)
-                .tint(Color::hex(0x8e8e93))
-                .frame(16.0, 16.0)
+                .tint(SystemColor::SecondaryText)
+                .frame(size, size)
                 .a11y(|a| a.hidden())
+                .id(day::id!(address_search))
                 .any(),
         },
-    );
+    )
+    .aligned(Alignment::Center)
+    .frame(size, size)
+}
+
+fn address_field(browser: Browser) -> impl Piece {
+    let omnibox = browser.omnibox;
     let field = address_input(browser);
     let trailing = switch(
         move || {
@@ -696,6 +780,7 @@ fn address_field(browser: Browser) -> impl Piece {
                     .plain()
                     .action(move || omnibox.edited(browser, String::new()))
                     .id(day::id!(address_clear))
+                    .accessory_slot()
                     .any()
             } else if *reload {
                 button(if *loading {
@@ -716,18 +801,30 @@ fn address_field(browser: Browser) -> impl Piece {
                     }
                 })
                 .id(day::id!(reload))
+                .accessory_slot()
                 .any()
             } else {
                 spacer().width(0.0).any()
             }
         },
     );
-    row((leading, field, trailing))
+    row((address_indicator(browser), field, trailing))
         .spacing(6.0)
         .align(VAlign::Center)
-        .padding(Insets::new(5.0, 10.0, 5.0, 8.0))
-        .background(tone(0.06, 0.09))
-        .corner_radius(10.0)
+        .apply_if(!NATIVE_FRAME, |bar| {
+            // Keep the bar at the same height when Clear or Reload disappears.
+            let (height, inset, radius) = if TOUCH {
+                (40.0, 0.0, if CHROME_LAYOUT { 20.0 } else { 12.0 })
+            } else if cfg!(feature = "gtk") {
+                (36.0, 0.0, 10.0)
+            } else {
+                (24.0, 4.0, 10.0)
+            };
+            bar.height(height)
+                .padding(Insets::new(inset, 10.0, inset, 6.0))
+                .background(tone(0.06, 0.09))
+                .corner_radius(radius)
+        })
         .overlay_aligned(
             Alignment::Bottom,
             progress_line(browser, 2.5).padding(Insets::new(0.0, 8.0, 0.0, 8.0)),
@@ -780,10 +877,10 @@ fn tab_chip(browser: Browser, key: String) -> impl Piece {
         move |shown| {
             if *shown {
                 vector(res::vectors::close)
-                    .tint(Color::hex(0x8e8e93))
+                    .tint(SystemColor::SecondaryText)
                     .frame(14.0, 14.0)
                     .padding(3.0)
-                    .on_tap(move || browser.close(&id.to_string()))
+                    .on_tap(move || close_clicked(browser, &id.to_string()))
                     .a11y(|a| a.role(Role::Button).label(res::str::close_tab()))
                     .id(day::id!(tab_close, id))
                     .any()
@@ -830,6 +927,14 @@ fn tab_chip(browser: Browser, key: String) -> impl Piece {
     .id(day::id!(tab, id))
     .grow(Dimension::Width)
     .any()
+}
+
+fn close_clicked(browser: Browser, key: &str) {
+    if crate::native::option_click() {
+        browser.close_others(key);
+    } else {
+        browser.close(key);
+    }
 }
 
 fn tab_menu(browser: Browser, key: String) -> Vec<MenuEntry> {
@@ -882,7 +987,7 @@ fn toolbar(browser: Browser) -> impl Piece {
             .id(day::id!(home))
             .toolbar_slot(),
         address_field(browser)
-            .max_width(820.0)
+            .max_width(ADDRESS_MAX)
             .aligned(Alignment::Center)
             .grow(Dimension::Width),
         button(move || {
@@ -947,9 +1052,9 @@ fn toolbar(browser: Browser) -> impl Piece {
             .id(day::id!(more))
             .toolbar_slot(),
     ))
-    .spacing(if cfg!(feature = "appkit") { 2.0 } else { 8.0 })
+    .spacing(TOOL_GAP)
     .align(VAlign::Center)
-    .padding(Insets::new(6.0, 10.0, 6.0, 10.0))
+    .padding(Insets::new(6.0, BAR_SIDE, 6.0, BAR_SIDE))
     .background(SystemColor::Background)
     .id(day::id!(toolbar))
 }
@@ -1128,7 +1233,16 @@ fn suggestions(browser: Browser) -> impl Piece {
                 .id(day::id!(suggestions))
                 .any()
         } else {
-            // At most a dozen rows: the panel sizes to them, as a desktop browser's does.
+            // Three buttons precede the address and six follow it. On small
+            // tablets let long suggestion titles use the whole available width.
+            let margins = move || {
+                let pitch = TOOL_SIDE + TOOL_GAP;
+                if day::size_class().is_some_and(|c| c.width == WidthClass::Medium) {
+                    Insets::new(4.0, BAR_SIDE, 0.0, BAR_SIDE)
+                } else {
+                    Insets::new(4.0, BAR_SIDE + 3.0 * pitch, 0.0, BAR_SIDE + 6.0 * pitch)
+                }
+            };
             suggestion_rows(browser)
                 .surface(
                     Surface::new()
@@ -1137,8 +1251,8 @@ fn suggestions(browser: Browser) -> impl Piece {
                         .border(tone(0.12, 0.14), 1.0),
                 )
                 .grow(Dimension::Width)
-                .max_width(820.0)
-                .padding(Insets::new(4.0, 12.0, 0.0, 12.0))
+                .max_width(ADDRESS_MAX)
+                .padding(margins)
                 .aligned(Alignment::Top)
                 .grow(Dimension::Both)
                 .id(day::id!(suggestions))
@@ -1227,7 +1341,7 @@ fn suggestion_row(
     row((
         switch(glyph, |g| {
             vector(g.clone())
-                .tint(Color::hex(0x8e8e93))
+                .tint(SystemColor::SecondaryText)
                 .frame(18.0, 18.0)
                 .any()
         }),
@@ -1278,7 +1392,7 @@ fn suggestion_row(
             Ink::CLEAR
         }
     })
-    .on_tap(move || omnibox.choose(browser, item()))
+    .on_tap(move || omnibox.choose(browser, item(), crate::native::click_destination()))
     .id(day::id!(suggestion, index))
 }
 
@@ -1286,28 +1400,34 @@ fn suggestion_row(
 // Find in page
 // ---------------------------------------------------------------------------------------------
 
+/// The Find field, toolbar arrows and Edit menu all operate on the same page.
+pub(crate) fn run_find(tab: Tab, script: String) {
+    day::task(async move {
+        if let Ok(reply) = tab.js.eval(script).await
+            && tab.find.open.try_get() == Some(true)
+        {
+            tab.find.matches.set(scripts::parse_matches(&reply));
+        }
+    });
+}
+
+pub(crate) fn close_find(tab: Tab) {
+    tab.find.open.set(false);
+    tab.find.query.set(String::new());
+    tab.find.matches.set((0, 0));
+    day::task(async move {
+        let _ = tab.js.eval(scripts::find_clear()).await;
+    });
+}
+
 fn find_bar(browser: Browser) -> impl Piece {
     let Some(tab) = untrack(|| browser.current()) else {
         return spacer().height(0.0).any();
     };
     let find = tab.find;
-    let run = move |script: String| {
-        let js = tab.js;
-        day::task(async move {
-            if let Ok(reply) = js.eval(script).await {
-                find.matches.set(scripts::parse_matches(&reply));
-            }
-        });
-    };
+    let run = move |script| run_find(tab, script);
     watch(move || find.query.get(), move |q, _| run(scripts::find(q)));
-    let close = move || {
-        find.open.set(false);
-        find.query.set(String::new());
-        let js = tab.js;
-        day::task(async move {
-            let _ = js.eval(scripts::find_clear()).await;
-        });
-    };
+    let close = move || close_find(tab);
     row((
         text_field(find.query)
             .placeholder(res::str::find_placeholder())
@@ -1340,19 +1460,21 @@ fn find_bar(browser: Browser) -> impl Piece {
         .secondary()
         .id(day::id!(find_count)),
         button(res::str::find_previous())
-            .image(res::vectors::arrow_up)
+            .icon(Symbol::Up)
             .icon_only()
             .plain()
             .enabled(move || find.matches.get().1 > 0)
             .action(move || run(scripts::find_previous()))
-            .id(day::id!(find_previous)),
+            .id(day::id!(find_previous))
+            .accessory_slot(),
         button(res::str::find_next())
-            .image(res::vectors::arrow_down)
+            .icon(Symbol::Down)
             .icon_only()
             .plain()
             .enabled(move || find.matches.get().1 > 0)
             .action(move || run(scripts::find_next()))
-            .id(day::id!(find_next)),
+            .id(day::id!(find_next))
+            .accessory_slot(),
         button(res::str::done())
             .action(close)
             .id(day::id!(find_done)),
@@ -1468,8 +1590,8 @@ fn safari_pill_bar(browser: Browser) -> impl Piece {
             spacer(),
             when(secure, || {
                 vector(res::vectors::lock)
-                    .tint(Color::hex(0x8e8e93))
-                    .frame(12.0, 12.0)
+                    .tint(SystemColor::SecondaryText)
+                    .frame(14.0, 14.0)
                     .a11y(|a| a.label(res::str::secure_connection()))
             }),
             label(move || {
@@ -1507,6 +1629,7 @@ fn safari_pill_bar(browser: Browser) -> impl Piece {
                     .plain()
                     .enabled(has_page)
                     .id(day::id!(page_menu))
+                    .apply_if(cfg!(feature = "appkit"), ToolbarLook::toolbar_slot)
             },
         ),
         zstack((address_input(browser), when(move || !editing(), resting))).grow(Dimension::Width),
@@ -1524,6 +1647,7 @@ fn safari_pill_bar(browser: Browser) -> impl Piece {
                         .plain()
                         .action(move || omnibox.edited(browser, String::new()))
                         .id(day::id!(address_clear))
+                        .apply_if(cfg!(feature = "appkit"), ToolbarLook::toolbar_slot)
                         .any()
                 } else if !*editing && *page {
                     button(if *loading {
@@ -1544,6 +1668,7 @@ fn safari_pill_bar(browser: Browser) -> impl Piece {
                         }
                     })
                     .id(day::id!(reload))
+                    .apply_if(cfg!(feature = "appkit"), ToolbarLook::toolbar_slot)
                     .any()
                 } else {
                     spacer().width(0.0).any()
@@ -1600,13 +1725,11 @@ fn bar_button(
         .action(action);
     // The id names the button itself, so it goes on before any modifier that wraps it.
     match menu {
-        Some(menu) => b
-            .context_menu(move || menu())
-            .id(id)
-            .grow(Dimension::Width)
-            .any(),
-        None => b.id(id).grow(Dimension::Width).any(),
+        Some(menu) => b.context_menu(move || menu()).id(id),
+        None => b.id(id),
     }
+    .toolbar_glyph()
+    .grow(Dimension::Width)
 }
 
 /// Safari's toolbar: Back, Forward, Share, Bookmarks and Tabs, spread evenly across the bar.
@@ -1710,27 +1833,14 @@ fn mini_bar(browser: Browser) -> impl Piece {
 /// Chrome's toolbar: Home, the omnibox (the site, or the field while editing), the tab count
 /// and the ⋮ menu. While editing, the omnibox takes the whole bar.
 fn chrome_bar(browser: Browser) -> impl Piece {
+    // ArkUI adds its own insets inside the rounded text input. Use a 40 vp
+    // target there so a 360 vp phone can still show the start of the host.
+    const BUTTON: f64 = if cfg!(feature = "arkui") { 40.0 } else { 44.0 };
     let omnibox = browser.omnibox;
     let editing = move || omnibox.focused.get();
     let count = move || browser.tabs.keys().len();
-    let secure = move || browser.current().is_some_and(|t| t.secure());
     let omnibox_pill = row((
-        switch(
-            move || (editing(), secure()),
-            move |(editing, secure)| match (editing, secure) {
-                (false, true) => vector(res::vectors::lock)
-                    .tint(SystemColor::SecondaryText)
-                    .frame(16.0, 16.0)
-                    .a11y(|a| a.label(res::str::secure_connection()))
-                    .id(day::id!(address_lock))
-                    .any(),
-                _ => vector(res::vectors::search)
-                    .tint(SystemColor::SecondaryText)
-                    .frame(18.0, 18.0)
-                    .a11y(|a| a.hidden())
-                    .any(),
-            },
-        ),
+        address_indicator(browser),
         address_input(browser),
         when(
             move || editing() && !omnibox.text.with(String::is_empty),
@@ -1744,13 +1854,14 @@ fn chrome_bar(browser: Browser) -> impl Piece {
             },
         ),
     ))
-    .spacing(10.0)
+    .spacing(if NATIVE_FRAME { 4.0 } else { 10.0 })
     .align(VAlign::Center)
     .height(40.0)
-    .padding(Insets::new(0.0, 14.0, 0.0, 10.0))
-    // Chrome's omnibox: the theme's container tone on the bar's surface.
-    .background(SystemColor::Surface)
-    .corner_radius(20.0)
+    .apply_if(!NATIVE_FRAME, |bar| {
+        bar.padding(Insets::new(0.0, 14.0, 0.0, 10.0))
+            .background(SystemColor::Surface)
+            .corner_radius(20.0)
+    })
     .overlay_aligned(
         Alignment::Bottom,
         progress_line(browser, 2.5).padding(Insets::new(0.0, 18.0, 0.0, 18.0)),
@@ -1767,6 +1878,7 @@ fn chrome_bar(browser: Browser) -> impl Piece {
                     .plain()
                     .action(move || browser.go_home())
                     .id(day::id!(home))
+                    .apply_if(cfg!(feature = "arkui"), |b| b.width(BUTTON))
             },
         ),
         omnibox_pill,
@@ -1780,7 +1892,7 @@ fn chrome_bar(browser: Browser) -> impl Piece {
                         .plain()
                         .action(move || browser.new_tab(false))
                         .id(day::id!(new_tab_button))
-                        .width(44.0),
+                        .width(BUTTON),
                     // Chrome's tab switcher: the count in a rounded square.
                     label(move || {
                         let n = count();
@@ -1814,11 +1926,11 @@ fn chrome_bar(browser: Browser) -> impl Piece {
                         .icon_only()
                         .plain()
                         .id(day::id!(more))
-                        .width(44.0),
+                        .width(BUTTON),
                 ))
                 .align(VAlign::Center)
                 // The omnibox gives way to these, never the other way round.
-                .min_width(136.0)
+                .min_width(2.0 * BUTTON + 48.0)
             },
         ),
         when(editing, move || {
@@ -2020,6 +2132,11 @@ fn overview_page(browser: Browser) -> impl Piece {
     column((
         text_field(query)
             .placeholder(res::str::search_tabs())
+            .on_key(move |key| {
+                if key.key == Key::Escape {
+                    browser.overview.set(false);
+                }
+            })
             .a11y(|a| a.label(res::str::search_tabs()))
             .id(day::id!(tab_search))
             .padding(Space::M),
@@ -2089,7 +2206,8 @@ fn overview_page(browser: Browser) -> impl Piece {
                             .action(move || browser.reopen_closed()),
                     ]
                 })
-                .id(day::id!(overview_new)),
+                .id(day::id!(overview_new))
+                .toolbar_glyph(),
             label(move || res::str::tab_count(count() as i64).format())
                 .font(Font::Headline)
                 .align(TextAlign::Center)
@@ -2122,11 +2240,12 @@ fn tab_card(browser: Browser, key: String) -> impl Piece {
         .plain()
         .compact()
         .id(day::id!(card_close, k1.clone()))
-        .action(move || browser.close(&k1));
+        .action(move || close_clicked(browser, &k1));
     let preview = switch(
         move || (tab.snapshot.get(), tab.has_page()),
         move |(snapshot, page)| match (snapshot, page) {
             (_, _) if tab.private => vector(res::vectors::incognito)
+                .tint(SystemColor::SecondaryText)
                 .frame(44.0, 44.0)
                 .aligned(Alignment::Center)
                 .grow(Dimension::Both)
@@ -2137,7 +2256,7 @@ fn tab_card(browser: Browser, key: String) -> impl Piece {
                 .grow(Dimension::Both)
                 .any(),
             (_, false) => vector(res::vectors::globe)
-                .tint(Color::hex(0x8e8e93))
+                .tint(SystemColor::SecondaryText)
                 .frame(40.0, 40.0)
                 .aligned(Alignment::Center)
                 .grow(Dimension::Both)

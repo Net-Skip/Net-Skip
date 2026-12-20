@@ -41,7 +41,7 @@
           (reply) => {
             if (reply) apply(JSON.parse(reply));
           },
-          () => {},
+          () => {}
         );
       }
       const webkit = window.webkit && window.webkit.messageHandlers;

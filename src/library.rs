@@ -12,7 +12,7 @@ use netskip_model::address;
 use netskip_model::complete::{self, Candidate};
 use netskip_model::history::{self, ClearRange, DayGroup};
 
-use crate::browser::{Browser, Tab};
+use crate::browser::{Browser, Destination, Tab};
 use crate::chrome::site_icon;
 use crate::store::{self, Bookmark, HistoryPage};
 use crate::{res, settings};
@@ -147,7 +147,7 @@ pub fn start_page(browser: Browser, tab: Tab) -> impl Piece {
         }
         complete::top_sites(&recent.get(), crate::now_ms(), 8)
     };
-    let open = move |url: String| browser.load_in_current(&url, true);
+    let open = move |url: String| browser.open_address(&url, crate::native::click_destination());
     let section_title = |text: LocalizedText| {
         label(text)
             .font(Font::Title3)
@@ -161,7 +161,7 @@ pub fn start_page(browser: Browser, tab: Tab) -> impl Piece {
                 move || {
                     row((
                         vector(res::vectors::incognito)
-                            .tint(Color::hex(0x8e8e93))
+                            .tint(SystemColor::SecondaryText)
                             .frame(28.0, 28.0),
                         label(res::str::private_explainer()).secondary(),
                     ))
@@ -286,10 +286,56 @@ const TOUCH: bool = cfg!(any(
     target_env = "ohos"
 ));
 
+/// Escape on a native sheet and system Back both request dismissal through
+/// this binding. Cancel an edit first, leaving the library and filter intact.
+#[derive(Clone, Copy)]
+struct LibrarySheet {
+    pane: Signal<Option<Pane>>,
+    editor: Signal<Option<Bookmark>>,
+    saving: Signal<bool>,
+}
+
+impl Binding<Option<Pane>> for LibrarySheet {
+    fn read(&self) -> Option<Pane> {
+        self.pane.get()
+    }
+    fn peek(&self) -> Option<Pane> {
+        self.pane.get_untracked()
+    }
+    fn write(&self, pane: Option<Pane>) {
+        if pane.is_none() && self.editor.with_untracked(Option::is_some) {
+            if !self.saving.get_untracked() {
+                self.editor.set(None);
+            }
+        } else {
+            self.pane.set(pane);
+        }
+    }
+}
+
+pub fn sheet(browser: Browser) -> impl Piece {
+    let sheet = LibrarySheet {
+        pane: browser.library,
+        editor: Signal::new(None),
+        saving: Signal::new(false),
+    };
+    watch(
+        move || browser.library.get(),
+        move |_, _| {
+            sheet.editor.set(None);
+            sheet.saving.set(false);
+        },
+    );
+    cover(sheet, move |pane: &Pane| {
+        library_page(browser, *pane, sheet)
+    })
+    .sheet()
+}
+
 /// The library sheet, laid out as Safari's: the pane's name as the title with Done beside it,
 /// the Bookmarks / History switch across the top of the content, the search under it, the
 /// lists inset grouped, and Edit or Clear in the bottom bar.
-pub fn library_page(browser: Browser, pane: Pane) -> impl Piece {
+fn library_page(browser: Browser, pane: Pane, sheet: LibrarySheet) -> impl Piece {
     let selected = Signal::new(match pane {
         Pane::Bookmarks => 0usize,
         Pane::History => 1,
@@ -299,11 +345,11 @@ pub fn library_page(browser: Browser, pane: Pane) -> impl Piece {
     let editing = Signal::new(false);
     let path = Signal::new(Vec::<String>::new());
     let close = move || browser.library.set(None);
-    let editor = Signal::new(None::<Bookmark>);
+    let editor = sheet.editor;
     let root = switch(
         move || editor.get(),
         move |item| match item {
-            Some(bookmark) => bookmark_editor(bookmark, editor).any(),
+            Some(bookmark) => bookmark_editor(bookmark, sheet).any(),
             None => library_lists(browser, selected, query, editing, editor),
         },
     )
@@ -472,12 +518,18 @@ fn library_lists(
     }
 }
 
-fn bookmark_editor(bookmark: &Bookmark, editor: Signal<Option<Bookmark>>) -> impl Piece {
+fn bookmark_editor(bookmark: &Bookmark, sheet: LibrarySheet) -> impl Piece {
+    let LibrarySheet { editor, saving, .. } = sheet;
     let id = bookmark.id;
     let title = Signal::new(bookmark.title.clone());
     let address = Signal::new(bookmark.url.clone());
     let error = Signal::new(String::new());
-    let saving = Signal::new(false);
+    let cancel = move || sheet.write(None);
+    let on_key = move |key: &day::KeyEvent| {
+        if key.key == day::Key::Escape {
+            cancel();
+        }
+    };
     watch(move || address.get(), move |_, _| error.set(String::new()));
     let save = move || {
         if saving.get_untracked() {
@@ -493,7 +545,7 @@ fn bookmark_editor(bookmark: &Bookmark, editor: Signal<Option<Bookmark>>) -> imp
         day::task(async move {
             let result = result.await;
             changed();
-            if saving.try_get().is_none() {
+            if error.try_get().is_none() {
                 return;
             }
             saving.set(false);
@@ -510,6 +562,8 @@ fn bookmark_editor(bookmark: &Bookmark, editor: Signal<Option<Bookmark>>) -> imp
             label(res::str::bookmark_name()),
             text_field(title)
                 .enabled(move || !saving.get())
+                .on_submit(save)
+                .on_key(on_key)
                 .a11y(|a| a.label(res::str::bookmark_name()))
                 .id(day::id!(bookmark_name)),
             label(res::str::bookmark_address()),
@@ -517,13 +571,14 @@ fn bookmark_editor(bookmark: &Bookmark, editor: Signal<Option<Bookmark>>) -> imp
                 .enabled(move || !saving.get())
                 .input_purpose(InputPurpose::Url)
                 .on_submit(save)
+                .on_key(on_key)
                 .a11y(|a| a.label(res::str::bookmark_address()))
                 .id(day::id!(bookmark_address)),
             label(error).id(day::id!(bookmark_error)),
             row((
                 button(res::str::cancel())
                     .enabled(move || !saving.get())
-                    .action(move || editor.set(None))
+                    .action(cancel)
                     .id(day::id!(bookmark_cancel)),
                 spacer(),
                 button(res::str::save_bookmark())
@@ -567,13 +622,25 @@ fn bookmark_rows(
         list(
             items(shown, |b: &Bookmark| b.id),
             move |slot: ItemSlot<Bookmark, u64>| {
+                let page = page_row(
+                    move || slot.field(|b| b.title.clone()),
+                    move || slot.field(|b| b.url.clone()),
+                    None::<fn() -> String>,
+                );
+                // AppKit activates rows on double-click or Return. Observe
+                // presses so the table still receives ordinary clicks and drags.
+                #[cfg(feature = "appkit")]
+                let page = page.on_pressed(move |down| {
+                    if !down {
+                        return;
+                    }
+                    let destination = crate::native::click_destination();
+                    if destination != Destination::Current {
+                        browser.open_address(&slot.get().url, destination);
+                    }
+                });
                 row((
-                    page_row(
-                        move || slot.field(|b| b.title.clone()),
-                        move || slot.field(|b| b.url.clone()),
-                        None::<fn() -> String>,
-                    )
-                    .grow(Dimension::Width),
+                    page.grow(Dimension::Width),
                     button(res::str::edit())
                         .plain()
                         .action(move || editor.set(Some(slot.get())))
@@ -587,7 +654,7 @@ fn bookmark_rows(
         )
         .on_activate(move |id: u64| {
             if let Some(b) = untrack(|| marks.get()).into_iter().find(|b| b.id == id) {
-                browser.load_in_current(&b.url, true);
+                browser.open_address(&b.url, Destination::Current);
             }
         })
         .deletable(Delete::new(move |index| {

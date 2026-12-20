@@ -43,8 +43,13 @@ flow:
   - assert_text: { id: find_count, text: "1 of 5", timeout_secs: 10 }
   - tap: { id: find_next }
   - assert_text: { id: find_count, text: "2 of 5", timeout_secs: 10 }
+  - menu: { id: menu_find_previous }
+  - assert_text: { id: find_count, text: "1 of 5", timeout_secs: 10 }
+  - menu: { id: menu_find_next }
+  - assert_text: { id: find_count, text: "2 of 5", timeout_secs: 10 }
   - screenshot: find-in-page
-  - tap: { id: find_done }
+  - menu: { id: menu_close_find, only_on: [macos-appkit, linux, windows] }
+  - tap: { id: find_done, skip_on: [macos-appkit, linux, windows] }
   - assert_missing: { id: find_bar }
   # A new tab opens on the start page with the address bar ready; typing completes from history.
   - menu: { id: menu_new_tab }

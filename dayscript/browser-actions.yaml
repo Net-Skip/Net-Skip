@@ -29,8 +29,13 @@ flow:
   - tap: { id: "bookmark_edit:1" }
   - assert_value: { id: bookmark_name, value: "Testing" }
   - assert_value: { id: bookmark_address, value: "https://example.org/" }
-  - tap: { id: bookmark_cancel }
+  - input: { id: bookmark_name, text: "Unsaved name" }
+  - key: { id: bookmark_name, key: Escape, only_on: [macos-appkit, linux, windows] }
+  - tap: { id: bookmark_cancel, skip_on: [macos-appkit, linux, windows] }
   - wait_for: { id: bookmarks_list }
+  - tap: { id: "bookmark_edit:1" }
+  - assert_value: { id: bookmark_name, value: "Testing" }
+  - tap: { id: bookmark_cancel }
   - toolbar: { item: library_done, only_on: [ios, android, harmony] }
   - tap: { id: library_done, skip_on: [ios, android, harmony] }
   - menu: { id: menu_new_tab }
@@ -41,11 +46,44 @@ flow:
   - wait_for: { id: tab_search }
   - input: { id: tab_search, text: "no-such-page" }
   - assert_text: { id: tabs_empty, key: no_matches }
+  # Escape from a filtered grid keeps the selected tab. Reopening starts unfiltered.
+  - key: { id: tab_search, key: Escape, only_on: [macos-appkit, linux, windows] }
+  - assert_missing: { id: overview, only_on: [macos-appkit, linux, windows] }
+  - assert_value: { id: address, value: "example.org", only_on: [macos-appkit, linux, windows] }
+  - menu: { id: menu_show_tabs, only_on: [macos-appkit, linux, windows] }
+  - wait_for: { id: "tab_card:2", only_on: [macos-appkit, linux, windows] }
   - input: { id: tab_search, text: "DOMAIN com" }
   - wait_for: { id: "tab_card:1" }
   - assert_missing: { id: "tab_card:2" }
   - screenshot: tab-search
   - tap: { id: "tab_card:1" }
   - assert_value: { id: address, value: "example.com" }
+  # Dismiss without focusing search, then wrap around the ends of the tab strip.
+  - menu: { id: menu_show_tabs }
+  - wait_for: { id: overview }
+  - menu: { id: menu_close_overview }
+  - assert_missing: { id: overview }
+  - menu: { id: menu_previous_tab }
+  - assert_value: { id: address, value: "example.org" }
+  - menu: { id: menu_next_tab }
+  - assert_value: { id: address, value: "example.com" }
+  # An explicit background submission preserves the source tab. A foreground
+  # submission selects its result, which survives Close Other Tabs.
+  - focus: { id: address, only_on: [macos-appkit, linux, windows] }
+  - input: { id: address, text: "https://harbor.example/", only_on: [macos-appkit, linux, windows] }
+  - menu: { id: menu_address_background, only_on: [macos-appkit, linux, windows] }
+  - wait_for: { id: "tab:3", only_on: [macos-appkit, linux, windows] }
+  - assert_value: { id: address, value: "example.com", only_on: [macos-appkit, linux, windows] }
+  - menu: { id: menu_next_tab, only_on: [macos-appkit, linux, windows] }
+  - web_eval: { id: "page:3", script: "document.title", text: "Leeward — Coasts & harbors", only_on: [macos-appkit, linux, windows] }
+  - focus: { id: address, only_on: [macos-appkit, linux, windows] }
+  - input: { id: address, text: "example.com/about.html", only_on: [macos-appkit, linux, windows] }
+  - menu: { id: menu_address_foreground, only_on: [macos-appkit, linux, windows] }
+  - web_eval: { id: "page:4", script: "document.title", text: "About Example", only_on: [macos-appkit, linux, windows] }
+  - menu: { id: menu_close_others, only_on: [macos-appkit, linux, windows] }
+  - assert_missing: { id: "tab:1", only_on: [macos-appkit, linux, windows] }
+  - assert_missing: { id: "tab:2", only_on: [macos-appkit, linux, windows] }
+  - assert_missing: { id: "tab:3", only_on: [macos-appkit, linux, windows] }
+  - web_eval: { id: "page:4", script: "document.title", text: "About Example", only_on: [macos-appkit, linux, windows] }
   - menu: { id: menu_downloads }
   - wait_for: { id: downloads_list }
