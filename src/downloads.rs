@@ -275,7 +275,7 @@ pub fn downloads_list(query: Signal<String>) -> impl Piece {
                             res::str::remove_download().format()
                         }
                     })
-                    .icon(Symbol::Close)
+                    .icon(crate::res::vectors::xmark.symbol())
                     .icon_only()
                     .plain()
                     .action(move || dismiss(&slot.get()))

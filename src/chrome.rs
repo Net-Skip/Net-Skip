@@ -635,7 +635,7 @@ impl<P: Piece> ToolbarLook for Decorated<P> {
 /// theme's "tabs" symbol means New Tab, so keep the overlapping squares there.
 fn tool_glyph(
     text: LocalizedText,
-    symbol: Symbol,
+    symbol: day::ImageName,
     glyph: VectorName,
     action: impl Fn() + 'static,
 ) -> impl Piece {
@@ -792,7 +792,7 @@ fn address_field(browser: Browser) -> impl Piece {
         move |(clear, reload, loading)| {
             if *clear {
                 button(res::str::clear_text())
-                    .icon(Symbol::Close)
+                    .icon(crate::res::vectors::xmark.symbol())
                     .icon_only()
                     .plain()
                     .action(move || omnibox.edited(browser, String::new()))
@@ -806,9 +806,9 @@ fn address_field(browser: Browser) -> impl Piece {
                     res::str::reload()
                 })
                 .icon(if *loading {
-                    Symbol::Close
+                    crate::res::vectors::xmark.symbol()
                 } else {
-                    Symbol::Refresh
+                    crate::res::vectors::arrow_clockwise.symbol()
                 })
                 .icon_only()
                 .plain()
@@ -979,7 +979,7 @@ fn toolbar(browser: Browser) -> impl Piece {
     let current = move || browser.current();
     row((
         button(res::str::back())
-            .icon(Symbol::Back)
+            .icon(crate::res::vectors::chevron_backward.symbol())
             .icon_only()
             .plain()
             .enabled(move || current().is_some_and(|t| t.can_go_back()))
@@ -991,7 +991,7 @@ fn toolbar(browser: Browser) -> impl Piece {
             .id(day::id!(back))
             .toolbar_slot(),
         button(res::str::forward())
-            .icon(Symbol::Forward)
+            .icon(crate::res::vectors::chevron_forward.symbol())
             .icon_only()
             .plain()
             .enabled(move || current().is_some_and(|t| t.can_go_forward()))
@@ -1003,7 +1003,7 @@ fn toolbar(browser: Browser) -> impl Piece {
             .id(day::id!(forward))
             .toolbar_slot(),
         button(res::str::home())
-            .icon(Symbol::Home)
+            .icon(crate::res::vectors::house.symbol())
             .icon_only()
             .plain()
             .action(move || browser.go_home())
@@ -1023,9 +1023,9 @@ fn toolbar(browser: Browser) -> impl Piece {
         })
         .icon(move || {
             if current().is_some_and(|t| library::is_bookmarked(marks, &t.url())) {
-                Symbol::Star
+                crate::res::vectors::star.symbol()
             } else {
-                Symbol::Bookmark
+                crate::res::vectors::bookmark.symbol()
             }
         })
         .icon_only()
@@ -1035,7 +1035,7 @@ fn toolbar(browser: Browser) -> impl Piece {
         .id(day::id!(bookmark))
         .toolbar_slot(),
         button(res::str::share())
-            .icon(Symbol::Share)
+            .icon(crate::res::vectors::square_and_arrow_up.symbol())
             .icon_only()
             .plain()
             .enabled(move || {
@@ -1047,14 +1047,14 @@ fn toolbar(browser: Browser) -> impl Piece {
             .toolbar_slot(),
         tool_glyph(
             res::str::show_library(),
-            Symbol::Book,
+            crate::res::vectors::book.symbol(),
             res::vectors::bookmarks,
             move || browser.library.set(Some(Pane::Bookmarks)),
         )
         .id(day::id!(library))
         .toolbar_slot(),
         button(res::str::new_tab())
-            .icon(Symbol::Add)
+            .icon(crate::res::vectors::plus.symbol())
             .icon_only()
             .plain()
             .action(move || browser.new_tab(false))
@@ -1062,14 +1062,14 @@ fn toolbar(browser: Browser) -> impl Piece {
             .toolbar_slot(),
         tool_glyph(
             res::str::show_all_tabs(),
-            Symbol::Tabs,
+            crate::res::vectors::square_on_square.symbol(),
             res::vectors::tabs,
             move || browser.show_overview(),
         )
         .id(day::id!(tabs_button))
         .toolbar_slot(),
         menu_button(res::str::more(), move || page_menu(browser))
-            .icon(Symbol::More)
+            .icon(crate::res::vectors::ellipsis.symbol())
             .icon_only()
             .plain()
             .id(day::id!(more))
@@ -1123,12 +1123,12 @@ pub fn share_current(browser: Browser) {
             .title(t.title.get_untracked())
             .action(
                 bookmark
-                    .symbol(Symbol::Bookmark)
+                    .symbol(crate::res::vectors::bookmark.symbol())
                     .action(move || bookmark_current(browser)),
             )
             .action(
                 share_action(res::str::find_on_page())
-                    .symbol(Symbol::Search)
+                    .symbol(crate::res::vectors::magnifyingglass.symbol())
                     .action(move || open_find(browser)),
             )
             .anchor(day::id!(share))
@@ -1491,7 +1491,7 @@ fn find_bar(browser: Browser) -> impl Piece {
         .secondary()
         .id(day::id!(find_count)),
         button(res::str::find_previous())
-            .icon(Symbol::Up)
+            .icon(crate::res::vectors::chevron_up.symbol())
             .icon_only()
             .plain()
             .enabled(move || find.matches.get().1 > 0)
@@ -1499,7 +1499,7 @@ fn find_bar(browser: Browser) -> impl Piece {
             .id(day::id!(find_previous))
             .accessory_slot(),
         button(res::str::find_next())
-            .icon(Symbol::Down)
+            .icon(crate::res::vectors::chevron_down.symbol())
             .icon_only()
             .plain()
             .enabled(move || find.matches.get().1 > 0)
@@ -1660,7 +1660,7 @@ fn safari_pill_bar(browser: Browser) -> impl Piece {
             move || !editing(),
             move || {
                 menu_button(res::str::page_menu(), move || page_menu(browser))
-                    .icon(Symbol::More)
+                    .icon(crate::res::vectors::ellipsis.symbol())
                     .icon_only()
                     .plain()
                     .enabled(has_page)
@@ -1678,7 +1678,7 @@ fn safari_pill_bar(browser: Browser) -> impl Piece {
             move |(editing, text, page, loading)| {
                 if *editing && *text {
                     button(res::str::clear_text())
-                        .icon(Symbol::Close)
+                        .icon(crate::res::vectors::xmark.symbol())
                         .icon_only()
                         .plain()
                         .action(move || omnibox.edited(browser, String::new()))
@@ -1692,9 +1692,9 @@ fn safari_pill_bar(browser: Browser) -> impl Piece {
                         res::str::reload()
                     })
                     .icon(if *loading {
-                        Symbol::Close
+                        crate::res::vectors::xmark.symbol()
                     } else {
-                        Symbol::Refresh
+                        crate::res::vectors::arrow_clockwise.symbol()
                     })
                     .icon_only()
                     .plain()
@@ -1748,7 +1748,7 @@ fn safari_pill_bar(browser: Browser) -> impl Piece {
 fn bar_button(
     id: ElementId,
     text: LocalizedText,
-    symbol: Symbol,
+    symbol: day::ImageName,
     enabled: impl Fn() -> bool + 'static,
     action: impl Fn() + 'static,
     menu: Option<Rc<dyn Fn() -> Vec<MenuEntry>>>,
@@ -1775,7 +1775,7 @@ fn safari_toolbar(browser: Browser) -> impl Piece {
         bar_button(
             day::id!(back),
             res::str::back(),
-            Symbol::Back,
+            crate::res::vectors::chevron_backward.symbol(),
             move || current().is_some_and(|t| t.can_go_back()),
             move || {
                 if let Some(t) = browser.current_untracked() {
@@ -1787,7 +1787,7 @@ fn safari_toolbar(browser: Browser) -> impl Piece {
         bar_button(
             day::id!(forward),
             res::str::forward(),
-            Symbol::Forward,
+            crate::res::vectors::chevron_forward.symbol(),
             move || current().is_some_and(|t| t.can_go_forward()),
             move || {
                 if let Some(t) = browser.current_untracked() {
@@ -1799,7 +1799,7 @@ fn safari_toolbar(browser: Browser) -> impl Piece {
         bar_button(
             day::id!(share),
             res::str::share(),
-            Symbol::Share,
+            crate::res::vectors::square_and_arrow_up.symbol(),
             move || current().is_some_and(|t| t.has_page()),
             move || share_current(browser),
             Some(Rc::new(move || page_menu(browser))),
@@ -1807,7 +1807,7 @@ fn safari_toolbar(browser: Browser) -> impl Piece {
         bar_button(
             day::id!(library),
             res::str::show_library(),
-            Symbol::Book,
+            crate::res::vectors::book.symbol(),
             || true,
             move || browser.library.set(Some(Pane::Bookmarks)),
             Some(Rc::new(move || {
@@ -1825,7 +1825,7 @@ fn safari_toolbar(browser: Browser) -> impl Piece {
         bar_button(
             day::id!(tabs_button),
             res::str::show_all_tabs(),
-            Symbol::Tabs,
+            crate::res::vectors::square_on_square.symbol(),
             || true,
             move || browser.show_overview(),
             Some(Rc::new(move || tabs_menu(browser))),
@@ -1882,7 +1882,7 @@ fn chrome_bar(browser: Browser) -> impl Piece {
             move || editing() && !omnibox.text.with(String::is_empty),
             move || {
                 button(res::str::clear_text())
-                    .icon(Symbol::Close)
+                    .icon(crate::res::vectors::xmark.symbol())
                     .icon_only()
                     .plain()
                     .action(move || omnibox.edited(browser, String::new()))
@@ -1909,7 +1909,7 @@ fn chrome_bar(browser: Browser) -> impl Piece {
             move || !editing(),
             move || {
                 button(res::str::home())
-                    .icon(Symbol::Home)
+                    .icon(crate::res::vectors::house.symbol())
                     .icon_only()
                     .plain()
                     .action(move || browser.go_home())
@@ -1923,7 +1923,7 @@ fn chrome_bar(browser: Browser) -> impl Piece {
             move || {
                 row((
                     button(res::str::new_tab())
-                        .icon(Symbol::Add)
+                        .icon(crate::res::vectors::plus.symbol())
                         .icon_only()
                         .plain()
                         .action(move || browser.new_tab(false))
@@ -1958,7 +1958,7 @@ fn chrome_bar(browser: Browser) -> impl Piece {
                     })
                     .id(day::id!(tabs_button)),
                     menu_button(res::str::more(), move || chrome_menu(browser))
-                        .icon(Symbol::More)
+                        .icon(crate::res::vectors::ellipsis.symbol())
                         .icon_only()
                         .plain()
                         .id(day::id!(more))
@@ -1995,7 +1995,7 @@ fn chrome_menu(browser: Browser) -> Vec<MenuEntry> {
     };
     let mut entries = vec![
         menu_item(res::str::forward())
-            .icon(Symbol::Forward)
+            .icon(crate::res::vectors::chevron_forward.symbol())
             .enabled(move || browser.current().is_some_and(|t| t.can_go_forward()))
             .id(day::id!(more_forward))
             .action(move || {
@@ -2010,7 +2010,7 @@ fn chrome_menu(browser: Browser) -> Vec<MenuEntry> {
                 res::str::add_bookmark().format()
             }
         })
-        .icon(Symbol::Star)
+        .icon(crate::res::vectors::star.symbol())
         .enabled(has_page)
         .action(move || bookmark_current(browser)),
         menu_item(move || {
@@ -2020,7 +2020,7 @@ fn chrome_menu(browser: Browser) -> Vec<MenuEntry> {
                 res::str::reload().format()
             }
         })
-        .icon(Symbol::Refresh)
+        .icon(crate::res::vectors::arrow_clockwise.symbol())
         .enabled(has_page)
         .action(move || {
             if let Some(t) = browser.current_untracked() {
@@ -2029,26 +2029,26 @@ fn chrome_menu(browser: Browser) -> Vec<MenuEntry> {
         }),
         menu_separator(),
         menu_item(res::str::new_tab())
-            .icon(Symbol::Add)
+            .icon(crate::res::vectors::plus.symbol())
             .action(move || browser.new_tab(false)),
         menu_item(res::str::new_private_tab())
             .enabled(private_supported)
             .action(move || browser.new_tab(true)),
         menu_separator(),
         menu_item(res::str::history())
-            .icon(Symbol::History)
+            .icon(crate::res::vectors::clock_arrow_circlepath.symbol())
             .id(day::id!(more_history))
             .action(move || browser.library.set(Some(Pane::History))),
         menu_item(res::str::bookmarks())
-            .icon(Symbol::Book)
+            .icon(crate::res::vectors::book.symbol())
             .action(move || browser.library.set(Some(Pane::Bookmarks))),
         menu_separator(),
         menu_item(res::str::share())
-            .icon(Symbol::Share)
+            .icon(crate::res::vectors::square_and_arrow_up.symbol())
             .enabled(has_page)
             .action(move || share_current(browser)),
         menu_item(res::str::find_on_page())
-            .icon(Symbol::Search)
+            .icon(crate::res::vectors::magnifyingglass.symbol())
             .enabled(has_page)
             .action(move || open_find(browser)),
         sub_menu(res::str::text_size(), text_size_menu(browser)),
@@ -2123,16 +2123,16 @@ pub fn toggle_desktop(browser: Browser) {
 fn text_size_menu(browser: Browser) -> Vec<MenuEntry> {
     vec![
         menu_item(res::str::zoom_in())
-            .icon(Symbol::ZoomIn)
+            .icon(crate::res::vectors::plus_magnifyingglass.symbol())
             .action(move || zoom(browser, 1)),
         menu_item(res::str::zoom_out())
-            .icon(Symbol::ZoomOut)
+            .icon(crate::res::vectors::minus_magnifyingglass.symbol())
             .action(move || zoom(browser, -1)),
         menu_item(move || {
             let z = browser.current().map(|t| t.zoom.get()).unwrap_or(100);
             res::str::actual_size_percent(z).format()
         })
-        .icon(Symbol::ZoomReset)
+        .icon(crate::res::vectors::zoom__1_magnifyingglass.symbol())
         .action(move || zoom(browser, 0)),
     ]
 }
@@ -2228,7 +2228,7 @@ fn overview_page(browser: Browser) -> impl Piece {
         .id(day::id!(tab_grid)),
         row((
             button(res::str::new_tab())
-                .icon(Symbol::Add)
+                .icon(crate::res::vectors::plus.symbol())
                 .icon_only()
                 .plain()
                 .action(move || browser.new_tab(false))
@@ -2271,7 +2271,7 @@ fn tab_card(browser: Browser, key: String) -> impl Piece {
     let selected = move || browser.tabs.selected().and_then(|k| k.parse::<u64>().ok()) == Some(id);
     let (k1, k2) = (key.clone(), key.clone());
     let close = button(res::str::close_tab())
-        .icon(Symbol::Close)
+        .icon(crate::res::vectors::xmark.symbol())
         .icon_only()
         .plain()
         .compact()

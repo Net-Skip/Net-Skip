@@ -759,7 +759,7 @@ fn history_list(browser: Browser, query: Signal<String>) -> impl Piece {
                         move || capability(Cap::ListSwipeActions) == Support::Unsupported,
                         move || {
                             button(res::str::delete_history_item())
-                                .icon(Symbol::Close)
+                                .icon(crate::res::vectors::xmark.symbol())
                                 .icon_only()
                                 .plain()
                                 .action(move || delete_history(vec![slot.key()]))
@@ -818,7 +818,7 @@ fn history_list(browser: Browser, query: Signal<String>) -> impl Piece {
             vec![
                 swipe_action(res::str::delete())
                     .destructive()
-                    .symbol(Symbol::Delete)
+                    .symbol(crate::res::vectors::trash.symbol())
                     .action(move || {
                         if let Some(id) = id {
                             delete_history(vec![id]);
