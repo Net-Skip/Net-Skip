@@ -274,7 +274,10 @@ fn sign_in_page(browser: Browser) -> impl Piece {
         }
     });
     column((
-        label(res::str::sign_in_title()).font(Font::Title3).bold(),
+        label(res::str::sign_in_title())
+            .font(Font::Title3)
+            .bold()
+            .a11y(|a| a.role(Role::Heading(1))),
         label(res::str::sign_in_message(host))
             .secondary()
             .id(day::id!(sign_in_message)),
@@ -288,10 +291,12 @@ fn sign_in_page(browser: Browser) -> impl Piece {
         ),
         text_field(user)
             .placeholder(res::str::user_name())
+            .a11y(|a| a.label(res::str::user_name()))
             .id(day::id!(sign_in_user)),
         secure_field(password)
             .placeholder(res::str::password())
             .on_submit(submit)
+            .a11y(|a| a.label(res::str::password()))
             .id(day::id!(sign_in_password)),
         row((
             button(res::str::cancel())
@@ -393,6 +398,7 @@ fn error_page(tab: Tab) -> impl Piece {
             label(move || text().0)
                 .font(Font::Title2)
                 .bold()
+                .a11y(|a| a.role(Role::Heading(1)))
                 .id(day::id!(error_title, tab.id)),
             label(move || text().1)
                 .secondary()
@@ -499,12 +505,14 @@ fn page_view(browser: Browser, tab: Tab) -> impl Piece {
 // Shared pieces
 // ---------------------------------------------------------------------------------------------
 
-/// A site's icon: its favicon, or a monogram on the site's own color.
+/// A site's icon: its favicon, or a monogram on the site's own color. Decorative: every place
+/// that shows it names the site beside it.
 pub fn site_icon(url: impl Fn() -> String + Copy + 'static, size: f64) -> impl Piece {
     switch(
         move || favicons::for_url(&url()),
         move |icon| match icon {
             Some(icon) => image(icon.0.to_vec())
+                .a11y(|a| a.decorative())
                 .frame(size * 0.7, size * 0.7)
                 .aligned(Alignment::Center)
                 .frame(size, size)
@@ -515,6 +523,7 @@ pub fn site_icon(url: impl Fn() -> String + Copy + 'static, size: f64) -> impl P
                 .font(Font::System(size * 0.45))
                 .bold()
                 .color(Color::WHITE)
+                .a11y(|a| a.decorative())
                 .aligned(Alignment::Center)
                 .frame(size, size)
                 .background(move || {
@@ -526,24 +535,31 @@ pub fn site_icon(url: impl Fn() -> String + Copy + 'static, size: f64) -> impl P
     )
 }
 
-/// The small icon in a tab's strip entry: its favicon, the private glyph, or a monogram.
+/// The small icon in a tab's strip entry: its favicon, the private glyph, or a monogram. Only
+/// the private glyph says something the tab's title beside it does not.
 fn tab_icon(tab: Tab, size: f64) -> impl Piece {
     switch(
         move || (tab.icon.get(), tab.has_page(), tab.private),
         move |(icon, page, private)| match (icon, page, private) {
             (_, _, true) => vector(res::vectors::incognito)
                 .tint(SystemColor::SecondaryText)
+                .a11y(|a| a.label(res::str::private_tab()))
                 .frame(size, size)
                 .any(),
-            (Some(icon), true, false) => image(icon.0.to_vec()).frame(size, size).any(),
+            (Some(icon), true, false) => image(icon.0.to_vec())
+                .a11y(|a| a.decorative())
+                .frame(size, size)
+                .any(),
             (_, false, false) => vector(res::vectors::globe)
                 .tint(SystemColor::SecondaryText)
+                .a11y(|a| a.decorative())
                 .frame(size, size)
                 .any(),
             (None, true, false) => label(move || address::monogram(&tab.url()))
                 .font(Font::System(size * 0.6))
                 .bold()
                 .color(Color::WHITE)
+                .a11y(|a| a.decorative())
                 .aligned(Alignment::Center)
                 .frame(size, size)
                 .background(move || {
@@ -727,6 +743,7 @@ fn address_input(browser: Browser) -> impl Piece {
         })
         .focused(omnibox.focused)
         .frameless()
+        .a11y(|a| a.label(res::str::address_field()))
         .id(day::id!(address))
         // Day measures an AppKit text field at a minimum of 22 pt including
         // its bezel. The borderless cell draws its 16 pt line at the top.
@@ -851,6 +868,7 @@ fn tab_strip(browser: Browser) -> impl Piece {
     ),))
     .spacing(4.0)
     .fit(RowFit::Scroll)
+    .a11y(|a| a.role(Role::TabList))
     .height(36.0)
     .grow(Dimension::Width),))
     .spacing(4.0)
@@ -923,7 +941,12 @@ fn tab_chip(browser: Browser, key: String) -> impl Piece {
         browser.select(&id.to_string());
     })
     .context_menu(move || tab_menu(browser, id.to_string()))
-    .a11y(move |a| a.role(Role::Tab).label(move || t.label()))
+    .a11y(move |a| {
+        a.role(Role::Tab)
+            .label(move || t.label())
+            .value(move || private_note(t))
+            .selected(selected)
+    })
     .id(day::id!(tab, id))
     .grow(Dimension::Width)
     .any()
@@ -1342,6 +1365,7 @@ fn suggestion_row(
         switch(glyph, |g| {
             vector(g.clone())
                 .tint(SystemColor::SecondaryText)
+                .a11y(|a| a.decorative())
                 .frame(18.0, 18.0)
                 .any()
         }),
@@ -1393,6 +1417,12 @@ fn suggestion_row(
         }
     })
     .on_tap(move || omnibox.choose(browser, item(), crate::native::click_destination()))
+    .a11y(move |a| {
+        a.role(Role::Button)
+            .label(title)
+            .value(subtitle)
+            .selected(highlighted)
+    })
     .id(day::id!(suggestion, index))
 }
 
@@ -1440,6 +1470,7 @@ fn find_bar(browser: Browser) -> impl Piece {
                 _ => {}
             })
             .focused(Signal::new(true))
+            .a11y(|a| a.label(res::str::find_placeholder()))
             .id(day::id!(find_field))
             .grow(Dimension::Width),
         label(move || {
@@ -1617,6 +1648,11 @@ fn safari_pill_bar(browser: Browser) -> impl Piece {
         .align(VAlign::Center)
         .background(PILL)
         .on_tap(move || omnibox.focused.set(true))
+        .a11y(move |a| {
+            a.role(Role::Button)
+                .label(res::str::address_field())
+                .value(move || resting_site(browser))
+        })
         .id(day::id!(address_resting))
     };
     let pill = row((
@@ -2244,19 +2280,26 @@ fn tab_card(browser: Browser, key: String) -> impl Piece {
     let preview = switch(
         move || (tab.snapshot.get(), tab.has_page()),
         move |(snapshot, page)| match (snapshot, page) {
+            // The card's own label names the tab, and its icon beside the title marks a
+            // private one, so the preview says nothing more.
             (_, _) if tab.private => vector(res::vectors::incognito)
                 .tint(SystemColor::SecondaryText)
+                .a11y(|a| a.decorative())
                 .frame(44.0, 44.0)
                 .aligned(Alignment::Center)
                 .grow(Dimension::Both)
                 .any(),
-            (Some(shot), true) => image(shot.0.to_vec()).grow(Dimension::Both).any(),
+            (Some(shot), true) => image(shot.0.to_vec())
+                .a11y(|a| a.decorative())
+                .grow(Dimension::Both)
+                .any(),
             (_, true) => site_icon(move || tab.url(), 56.0)
                 .aligned(Alignment::Center)
                 .grow(Dimension::Both)
                 .any(),
             (_, false) => vector(res::vectors::globe)
                 .tint(SystemColor::SecondaryText)
+                .a11y(|a| a.decorative())
                 .frame(40.0, 40.0)
                 .aligned(Alignment::Center)
                 .grow(Dimension::Both)
@@ -2334,6 +2377,12 @@ fn tab_card(browser: Browser, key: String) -> impl Piece {
         browser.tabs.select(&k2);
         browser.overview.set(false);
     })
+    .a11y(move |a| {
+        a.role(Role::Button)
+            .label(move || tab.label())
+            .value(move || private_note(tab))
+            .selected(selected)
+    })
     .context_menu({
         let key = key.clone();
         move || tab_menu(browser, key.clone())
@@ -2345,4 +2394,14 @@ fn tab_card(browser: Browser, key: String) -> impl Piece {
 /// Whether a tab shows its start page; used by the grid's empty cards.
 pub fn is_start(tab: Tab) -> bool {
     tab.start.get() || is_blank(&tab.location.get())
+}
+
+/// What a screen reader adds after a tab's title: that it is private, which only its glyph
+/// shows. A private start page's title already says so.
+fn private_note(tab: Tab) -> String {
+    if tab.private && !is_start(tab) {
+        res::str::private_tab().format()
+    } else {
+        String::new()
+    }
 }

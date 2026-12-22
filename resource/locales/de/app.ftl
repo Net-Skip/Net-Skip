@@ -53,6 +53,7 @@ settings = Einstellungen
 ## The address bar
 address_placeholder = Mit { $engine } suchen oder Adresse eingeben
 secure_connection = Sichere Verbindung
+address_field = Adresse
 clear_text = Löschen
 search_with = Mit { $engine } suchen
 go_to_site = Website öffnen
@@ -192,6 +193,7 @@ blocking_list_updated_days = { $n ->
 }
 blocking_add_list = Liste hinzufügen
 blocking_add_list_placeholder = https://example.com/list.txt
+blocking_list_address = Listenadresse
 blocking_add_list_caption = Listen im Format Adblock Plus oder hosts funktionieren. Regeln, die Skripte ausführen oder Seiten umschreiben, werden gezählt, aber nicht angewendet.
 blocking_add_checking = Liste wird geprüft …
 blocking_add_failed = Die Liste konnte nicht hinzugefügt werden: { $error }

@@ -57,6 +57,7 @@ settings = الإعدادات
 ## The address bar
 address_placeholder = ابحث في { $engine } أو أدخل عنوانًا
 secure_connection = اتصال آمن
+address_field = العنوان
 clear_text = مسح
 search_with = ابحث في { $engine }
 go_to_site = الانتقال إلى الموقع
@@ -212,6 +213,7 @@ blocking_list_updated_days = { $n ->
 }
 blocking_add_list = إضافة قائمة
 blocking_add_list_placeholder = https://example.com/list.txt
+blocking_list_address = عنوان القائمة
 blocking_add_list_caption = تعمل القوائم بتنسيق Adblock Plus أو hosts. تُحتسب القواعد التي تشغّل نصوصًا برمجية أو تعيد كتابة الصفحات، لكنها لا تُطبَّق.
 blocking_add_checking = جارٍ فحص القائمة…
 blocking_add_failed = تعذّرت إضافة هذه القائمة: { $error }

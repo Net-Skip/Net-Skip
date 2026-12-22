@@ -55,6 +55,7 @@ settings = Настройки
 ## The address bar
 address_placeholder = Поиск в { $engine } или адрес сайта
 secure_connection = Защищённое соединение
+address_field = Адрес
 clear_text = Очистить
 search_with = Искать в { $engine }
 go_to_site = Перейти на сайт
@@ -202,6 +203,7 @@ blocking_list_updated_days = { $n ->
 }
 blocking_add_list = Добавить список
 blocking_add_list_placeholder = https://example.com/list.txt
+blocking_list_address = Адрес списка
 blocking_add_list_caption = Подходят списки в формате Adblock Plus или hosts. Правила, которые запускают скрипты или переписывают страницы, учитываются, но не применяются.
 blocking_add_checking = Проверка списка…
 blocking_add_failed = Не удалось добавить список: { $error }

@@ -52,6 +52,7 @@ settings = 设置
 ## The address bar
 address_placeholder = 使用 { $engine } 搜索或输入网址
 secure_connection = 安全连接
+address_field = 网址
 clear_text = 清除
 search_with = 使用 { $engine } 搜索
 go_to_site = 前往网站
@@ -187,6 +188,7 @@ blocking_list_updated_days = { $n ->
 }
 blocking_add_list = 添加列表
 blocking_add_list_placeholder = https://example.com/list.txt
+blocking_list_address = 列表网址
 blocking_add_list_caption = 支持 Adblock Plus 或 hosts 格式的列表。运行脚本或改写页面的规则会计入数量，但不会生效。
 blocking_add_checking = 正在检查列表…
 blocking_add_failed = 无法添加此列表：{ $error }

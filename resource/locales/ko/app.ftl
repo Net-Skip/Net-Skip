@@ -52,6 +52,7 @@ settings = 설정
 ## The address bar
 address_placeholder = { $engine }에서 검색 또는 주소 입력
 secure_connection = 보안 연결
+address_field = 주소
 clear_text = 지우기
 search_with = { $engine }에서 검색
 go_to_site = 사이트로 이동
@@ -187,6 +188,7 @@ blocking_list_updated_days = { $n ->
 }
 blocking_add_list = 목록 추가
 blocking_add_list_placeholder = https://example.com/list.txt
+blocking_list_address = 목록 주소
 blocking_add_list_caption = Adblock Plus 또는 hosts 형식의 목록을 사용할 수 있습니다. 스크립트를 실행하거나 페이지를 다시 쓰는 규칙은 개수에 포함되지만 적용되지는 않습니다.
 blocking_add_checking = 목록 확인 중…
 blocking_add_failed = 이 목록을 추가하지 못했습니다: { $error }

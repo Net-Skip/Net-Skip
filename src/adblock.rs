@@ -844,9 +844,10 @@ fn list_row(source: Source, removable: bool) -> impl Piece {
     let id = source.id.clone();
     let (on_id, set_id, remove_id) = (id.clone(), id.clone(), id.clone());
     let detail_source = source.clone();
+    let name = source.title.to_string();
     row((
         column((
-            label(source.title.to_string()),
+            label(name.clone()),
             label(move || list_detail(&detail_source))
                 .font(Font::Footnote)
                 .align(TextAlign::Leading)
@@ -870,14 +871,15 @@ fn list_row(source: Source, removable: bool) -> impl Piece {
             move || list_enabled(&on_id),
             move |on| set_list_enabled(&set_id, on),
             day::id!(filter_list, id.as_str()),
-        ),
+        )
+        .a11y(move |a| a.label(name)),
     ))
     .spacing(8.0)
     .align(VAlign::Center)
 }
 
 fn policy_row<M1, M2>(
-    title: impl IntoText<M1>,
+    title: impl IntoText<M1> + Clone + 'static,
     caption: impl IntoText<M2>,
     state: impl Fn() -> bool + Clone + 'static,
     set: impl Fn(bool) + 'static,
@@ -885,7 +887,7 @@ fn policy_row<M1, M2>(
 ) -> impl Piece {
     row((
         column((
-            label(title),
+            label(title.clone()),
             label(caption)
                 .font(Font::Footnote)
                 .align(TextAlign::Leading)
@@ -894,7 +896,7 @@ fn policy_row<M1, M2>(
         .spacing(2.0)
         .align(HAlign::Leading)
         .grow(Dimension::Width),
-        synced_toggle(state, set, id),
+        synced_toggle(state, set, id).a11y(move |a| a.label(title)),
     ))
     .spacing(8.0)
     .align(VAlign::Center)
@@ -922,6 +924,7 @@ fn add_list_form() -> impl Piece {
                 .input_purpose(InputPurpose::Url)
                 .submit_label(SubmitLabel::Done)
                 .on_submit(add)
+                .a11y(|a| a.label(res::str::blocking_list_address()))
                 .id(day::id!(add_list_url))
                 .grow(Dimension::Width),
             button(res::str::blocking_add_list())

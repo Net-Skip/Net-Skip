@@ -53,6 +53,7 @@ settings = सेटिंग्स
 ## The address bar
 address_placeholder = { $engine } पर खोजें या पता दर्ज करें
 secure_connection = सुरक्षित कनेक्शन
+address_field = पता
 clear_text = साफ़ करें
 search_with = { $engine } पर खोजें
 go_to_site = साइट पर जाएँ
@@ -192,6 +193,7 @@ blocking_list_updated_days = { $n ->
 }
 blocking_add_list = सूची जोड़ें
 blocking_add_list_placeholder = https://example.com/list.txt
+blocking_list_address = सूची का पता
 blocking_add_list_caption = Adblock Plus या hosts फ़ॉर्मैट की सूचियाँ काम करती हैं। स्क्रिप्ट चलाने या पेज बदलने वाले नियम गिने जाते हैं, पर लागू नहीं होते।
 blocking_add_checking = सूची जाँची जा रही है…
 blocking_add_failed = यह सूची नहीं जोड़ी जा सकी: { $error }

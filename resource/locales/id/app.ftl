@@ -52,6 +52,7 @@ settings = Pengaturan
 ## The address bar
 address_placeholder = Cari di { $engine } atau masukkan alamat
 secure_connection = Koneksi aman
+address_field = Alamat
 clear_text = Hapus
 search_with = Cari di { $engine }
 go_to_site = Buka situs
@@ -187,6 +188,7 @@ blocking_list_updated_days = { $n ->
 }
 blocking_add_list = Tambah Daftar
 blocking_add_list_placeholder = https://example.com/list.txt
+blocking_list_address = Alamat daftar
 blocking_add_list_caption = Daftar dalam format Adblock Plus atau hosts dapat digunakan. Aturan yang menjalankan skrip atau menulis ulang halaman dihitung, tetapi tidak diterapkan.
 blocking_add_checking = Memeriksa daftar…
 blocking_add_failed = Tidak dapat menambahkan daftar ini: { $error }

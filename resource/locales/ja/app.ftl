@@ -52,6 +52,7 @@ settings = 設定
 ## The address bar
 address_placeholder = { $engine }で検索、またはアドレスを入力
 secure_connection = 安全な接続
+address_field = アドレス
 clear_text = クリア
 search_with = { $engine }で検索
 go_to_site = サイトへ移動
@@ -187,6 +188,7 @@ blocking_list_updated_days = { $n ->
 }
 blocking_add_list = リストを追加
 blocking_add_list_placeholder = https://example.com/list.txt
+blocking_list_address = リストのアドレス
 blocking_add_list_caption = Adblock Plus形式またはhosts形式のリストを使用できます。スクリプトを実行するルールやページを書き換えるルールは、数には含まれますが適用されません。
 blocking_add_checking = リストを確認中…
 blocking_add_failed = このリストを追加できませんでした：{ $error }

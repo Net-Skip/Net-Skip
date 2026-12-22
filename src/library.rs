@@ -152,6 +152,7 @@ pub fn start_page(browser: Browser, tab: Tab) -> impl Piece {
         label(text)
             .font(Font::Title3)
             .bold()
+            .a11y(|a| a.role(Role::Heading(2)))
             .padding(Insets::new(0.0, 4.0, 8.0, 4.0))
     };
     scroll(
@@ -162,6 +163,7 @@ pub fn start_page(browser: Browser, tab: Tab) -> impl Piece {
                     row((
                         vector(res::vectors::incognito)
                             .tint(SystemColor::SecondaryText)
+                            .a11y(|a| a.decorative())
                             .frame(28.0, 28.0),
                         label(res::str::private_explainer()).secondary(),
                     ))
@@ -257,7 +259,7 @@ pub fn start_page(browser: Browser, tab: Tab) -> impl Piece {
 /// One site on the start page: its icon over its name.
 fn start_tile(
     url: impl Fn() -> String + Copy + 'static,
-    title: impl Fn() -> String + 'static,
+    title: impl Fn() -> String + Copy + 'static,
     action: impl Fn() + 'static,
 ) -> impl Piece {
     column((
@@ -271,6 +273,7 @@ fn start_tile(
     .spacing(6.0)
     .width(80.0)
     .on_tap(action)
+    .a11y(move |a| a.role(Role::Button).label(title))
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -508,6 +511,7 @@ fn library_lists(
             .align(VAlign::Center),
             text_field(query)
                 .placeholder(prompt)
+                .a11y(move |a| a.label(prompt))
                 .id(day::id!(library_search))
                 .padding(Insets::new(0.0, Space::M.points(), 0.0, Space::M.points())),
             lists,
