@@ -580,9 +580,9 @@ dependencies = [
 
 [[package]]
 name = "day-piece-webview"
-version = "0.7.3"
+version = "0.7.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9ec9bc8372c4c226781843fca1dee3a120b40699c1fc69465fa8d1320ab572ad"
+checksum = "2a09ce0a595f4678cf387900ab7165b7620df28d57c4d799ef9983c683bdfb45"
 dependencies = [
  "base64 0.22.1",
  "block2",
