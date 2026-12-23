@@ -3,8 +3,8 @@ updates:
   - package-ecosystem: cargo
     directory: "/"
     schedule:
-      interval: cron
-      cronjob: "12 5 * * *"
+      interval: weekly
+      day: monday
     cooldown:
       default-days: 0
     versioning-strategy: lockfile-only
