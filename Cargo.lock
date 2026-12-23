@@ -10,7 +10,7 @@ checksum = "077325d1b404c72c591c405af2df106a2c293f1d85cf896cfaa87b4f6beb5182"
 dependencies = [
  "addr",
  "arrayvec",
- "base64 0.23.1",
+ "base64",
  "bitflags",
  "flatbuffers",
  "idna",
@@ -86,12 +86,6 @@ name = "autocfg"
 version = "1.5.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "107d767ae7f210ff0fc54d5c3a5b82d419af40bac5d038cc0a8a85c1c9720d0c"
-
-[[package]]
-name = "base64"
-version = "0.22.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "72b3254f16251a8381aa12e40e3c4d2f0199f8c6508fbecb9d91f575e0fbb8c6"
 
 [[package]]
 name = "base64"
@@ -580,11 +574,10 @@ dependencies = [
 
 [[package]]
 name = "day-piece-webview"
-version = "0.7.4"
+version = "0.7.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2a09ce0a595f4678cf387900ab7165b7620df28d57c4d799ef9983c683bdfb45"
+checksum = "e3ea83b69cb0853cddd748ffad9a9eff8f112d11edd57e62df9b978f7c6ae74c"
 dependencies = [
- "base64 0.22.1",
  "block2",
  "cc",
  "day-async",
@@ -594,6 +587,7 @@ dependencies = [
  "day-localization-ui",
  "day-pieces",
  "day-platform-android",
+ "day-process",
  "day-reactive",
  "day-spec",
  "day-toolchain",
