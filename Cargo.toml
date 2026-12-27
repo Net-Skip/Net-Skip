@@ -5,7 +5,7 @@ resolver = "2"
 members = [".", "crates/netskip-model", "crates/netskip-adblock"]
 
 [workspace.package]
-version = "2.1.3"
+version = "2.1.4"
 
 # Lint policy: Clippy's default lints plus a short list that catches defects rather than style.
 # The project's CI treats every warning as an error (`cargo clippy --all-targets -- -D warnings`),
