@@ -43,9 +43,9 @@ checksum = "320119579fcad9c21884f5c4861d16174d0e06250625266f50fe6898340abefa"
 
 [[package]]
 name = "adler32furious"
-version = "0.1.2"
+version = "0.1.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5a7de6b57eacbfc41e2b56113b8ddc1e884ec7f65c10f8613d90923444f195bc"
+checksum = "50728490b66730cd4c31f60e94bcc7e28cbbecd088a0896fa4356eae549dbcaf"
 
 [[package]]
 name = "aho-corasick"
@@ -101,9 +101,9 @@ checksum = "ac07cdecf99051d9a5238b80f35af32cdeba5b336e55d957b318b50137e18da5"
 
 [[package]]
 name = "bitflags"
-version = "2.13.2"
+version = "2.13.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3ded4057c258ba199e2d26386d3af3780957ecaee6c4ef4041c6b4b8b97c0b06"
+checksum = "c2d47281998f4d2ec3a63acf067df95af90e24463102b0e318f2bc3a979722cf"
 dependencies = [
  "serde_core",
 ]
@@ -238,9 +238,9 @@ dependencies = [
 
 [[package]]
 name = "day-app"
-version = "0.8.8"
+version = "0.8.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "82389fd2fab14178636eacb6d59986bc8fdda9cc1ff286b0ca2f0a5238d0c5fa"
+checksum = "73161ddaa87563b0a09df098aba8e463270fc630fd7c53f9e8edc836f46c01f8"
 dependencies = [
  "cc",
  "day-core",
@@ -275,15 +275,15 @@ dependencies = [
 
 [[package]]
 name = "day-async"
-version = "0.8.8"
+version = "0.8.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "08d0bf75af76547079d27c0ae5ad235912cf790ee842d8bacffc830ff9c828ce"
+checksum = "f03c5f0a73871830c51bb1ea0b86e8c1b847426aac3c440bfae44d0adee2a251"
 
 [[package]]
 name = "day-bridge"
-version = "0.8.8"
+version = "0.8.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9de8e532fbd174278d97d5b56c3594494d7d97e4fe4a527f9cc6101e29b7c934"
+checksum = "a377a448145aa9056406eaf3d37b188b9538cc08b0e02d9f6dab98ed235645b7"
 dependencies = [
  "day-async",
  "day-macros",
@@ -292,9 +292,9 @@ dependencies = [
 
 [[package]]
 name = "day-build"
-version = "0.8.8"
+version = "0.8.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "988ef797ac4e04eca0eabe3e7297a9b7e245f6af2cc575ed495a61c74dbcb8be"
+checksum = "cf23bd7db3e4a7d478fe7b648e96e159f89f06060265015f58a8e65336bec14b"
 dependencies = [
  "cc",
  "day-fonts",
@@ -303,10 +303,24 @@ dependencies = [
 ]
 
 [[package]]
-name = "day-core"
-version = "0.8.8"
+name = "day-canvas-apple"
+version = "0.8.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "843cad35e3a72a8b766ff2e3904ec9c2cd9828175d28d78718ff8fde5bb46937"
+checksum = "f9ecdae4e9449f3ef730b5e519b259b1c051a3f73535e08b1e3a4aff7b79d3df"
+dependencies = [
+ "day-spec",
+ "log",
+ "objc2",
+ "objc2-core-foundation",
+ "objc2-core-graphics",
+ "objc2-foundation",
+]
+
+[[package]]
+name = "day-core"
+version = "0.8.10"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b3fb0264228b01ea6b174fb3b33ef377d150d5a8e9c42ec6ea179ed8937bf415"
 dependencies = [
  "day-async",
  "day-geometry",
@@ -323,21 +337,21 @@ dependencies = [
 
 [[package]]
 name = "day-fonts"
-version = "0.8.8"
+version = "0.8.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e2d6f07634cd4d1a6551dab9b6e37554b94e5a84720672152c03891d9e00c160"
+checksum = "dedbf1a0603814aa7abe666e52668564e5a75d40dc9605d9d6704421c7e0dd8f"
 
 [[package]]
 name = "day-geometry"
-version = "0.8.8"
+version = "0.8.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5d16a02c8126016c33a1f70e47e029bcfb9e124233e1592c550ede3998560aa0"
+checksum = "201ac438574523fb1b28408757a5dfcbaf04783f1b579efe5a071755f43d093f"
 
 [[package]]
 name = "day-localization"
-version = "0.8.8"
+version = "0.8.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2ce52f303e7718b6f7572569420e756f2d74a0250fed2cadde3c5d95c9620fd4"
+checksum = "b9cf51d46be72afa8bec7d215551bdbc519a9bed03989e1e01dcb8ace08f5701"
 dependencies = [
  "day-reactive",
  "fluent-bundle",
@@ -356,9 +370,9 @@ dependencies = [
 
 [[package]]
 name = "day-localization-ui"
-version = "0.8.8"
+version = "0.8.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "806d9bf38d634b8eba608cdafa3346a900fede0d409a9e7f71e97babff543f81"
+checksum = "90256b4da4dd95f5221ede666ccfcbaaceb3653053e5be0a4263de238893ca8b"
 dependencies = [
  "day-core",
  "day-localization",
@@ -366,15 +380,15 @@ dependencies = [
 
 [[package]]
 name = "day-macros"
-version = "0.8.8"
+version = "0.8.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "401005b9e920e25eab12493e738ed96c7ec018e7163f256116cf2f7c08990417"
+checksum = "4ff3822ba99c4c637aa42c3c26d719d1497199a9cd9bf266b2b0e853679461cd"
 
 [[package]]
 name = "day-mock"
-version = "0.8.8"
+version = "0.8.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4ca862b14a50e92baaf8092ad86edd1beb3763e9de3a66dbcad08621e4e57f4e"
+checksum = "d65d12d7f93b598d6d6a2d4006e32a0833c64e08be93fd423d1a260c1ae04543"
 dependencies = [
  "day-async",
  "day-reactive",
@@ -383,9 +397,9 @@ dependencies = [
 
 [[package]]
 name = "day-model"
-version = "0.8.8"
+version = "0.8.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "93811574e859eb6f711a9d8cade49652fbc33425a1c47b82096acd1a88e2927d"
+checksum = "327a994becf1efda98a0b04a0d381e709d18fa27ba8a5df1568976b59926f623"
 dependencies = [
  "day-reactive",
  "uuid",
@@ -393,9 +407,9 @@ dependencies = [
 
 [[package]]
 name = "day-part-clipboard"
-version = "0.8.8"
+version = "0.8.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f1ef973713f65a1c015f47c4be066450ac23499a8a2bbe0784da174e8fa6f67e"
+checksum = "99639a5526caf3119ad1a433f59c943615f530e2e0372a5ad9f385fcf42d705e"
 dependencies = [
  "day-async",
  "day-bridge",
@@ -410,9 +424,9 @@ dependencies = [
 
 [[package]]
 name = "day-part-http"
-version = "0.8.8"
+version = "0.8.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6d2a38bb58bba51910238624f0778c8561b08c51853b4a503c242fb36315eba1"
+checksum = "032951b6d2c7af1b0927ad1558150cadb30316038af00a30f95576fb0278c9d6"
 dependencies = [
  "block2",
  "day-async",
@@ -431,9 +445,9 @@ dependencies = [
 
 [[package]]
 name = "day-part-preferences"
-version = "0.8.8"
+version = "0.8.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "add3260b645e12e135c99976b640f2bb50aa88cfac1513b8e57dda36b860c1e8"
+checksum = "fabf3eb37d48567dd6f3ce39adc4884cc389e78b11cb39c92408f4520112450d"
 dependencies = [
  "day-bridge",
  "day-build",
@@ -447,9 +461,9 @@ dependencies = [
 
 [[package]]
 name = "day-persistence"
-version = "0.4.4"
+version = "0.4.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9900ca814397302f61fa325beaf25f96d2a28e4b9406b01182004dc69e32b55b"
+checksum = "30705380c7d4eff4d691af7fb8d21da211de3930ffac2930f33f55775a508b45"
 dependencies = [
  "day-async",
  "day-macros",
@@ -467,9 +481,9 @@ dependencies = [
 
 [[package]]
 name = "day-persistence-macros"
-version = "0.4.4"
+version = "0.4.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c2a45e6df03d93b6d55735e68158642ef5e5cfdb668d3d8813b18f1739ad633c"
+checksum = "1dd29866a022caedf3d7d282b3f7cb2311b61d9c3a9da94119ff760a73554551"
 
 [[package]]
 name = "day-piece-appfair"
@@ -493,9 +507,9 @@ dependencies = [
 
 [[package]]
 name = "day-piece-settings"
-version = "0.8.8"
+version = "0.8.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f0a372b1bf37d5271df12338ca11a2b0f09d3eaeb43d4049ebfef751ce72f1d4"
+checksum = "09e122f944fdd8b46e45990856a523e46553f0af6f9e2baf60d359af80d4b8e1"
 dependencies = [
  "cc",
  "day-core",
@@ -529,9 +543,9 @@ dependencies = [
 
 [[package]]
 name = "day-piece-swiftui"
-version = "0.8.8"
+version = "0.8.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8012f50e667f20bb5efbf8570458c386543613689ade8d48d1e28a42c40aba8b"
+checksum = "8b8128542170851dad5eb352024456bf12e8fa37b36a9cddb4f4d1e0731b7899"
 dependencies = [
  "day-core",
  "day-pieces",
@@ -548,9 +562,9 @@ dependencies = [
 
 [[package]]
 name = "day-piece-text-editor"
-version = "0.8.8"
+version = "0.8.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "583ba8d670f99023b30189f16f0f1c68a2b2f66e2839e3766dd89fcc7d37f92b"
+checksum = "61971fee28a612475498ef0658b7fd7a31675ae0c70938551a29097dfff8de9c"
 dependencies = [
  "cc",
  "day-core",
@@ -580,9 +594,9 @@ dependencies = [
 
 [[package]]
 name = "day-piece-webview"
-version = "0.7.5"
+version = "0.7.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e3ea83b69cb0853cddd748ffad9a9eff8f112d11edd57e62df9b978f7c6ae74c"
+checksum = "6dad2c510d4102e5ec50acd760bd7d64efc273fac034043310f19c71b3485077"
 dependencies = [
  "block2",
  "cc",
@@ -628,9 +642,9 @@ dependencies = [
 
 [[package]]
 name = "day-pieces"
-version = "0.8.8"
+version = "0.8.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2e7b0d4185924816a5f36375fc21dffc20227cd74d96d3f71be0c0b2712d4be1"
+checksum = "fda8b47b8396a134c72e86cd1b9ad3b5b488938f756568ad169124b2088f2b58"
 dependencies = [
  "day-core",
  "day-geometry",
@@ -648,9 +662,9 @@ dependencies = [
 
 [[package]]
 name = "day-platform-android"
-version = "0.8.8"
+version = "0.8.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "93efbf13adc30fe7acab36e042ebb681c3374222d516388fac8f4622f6b6100c"
+checksum = "f9b84c3a237251e13b06775c658d800a69455fd050a73708458313f5ff6981f9"
 dependencies = [
  "day-macros",
  "day-process",
@@ -661,15 +675,15 @@ dependencies = [
 
 [[package]]
 name = "day-platform-linux"
-version = "0.8.8"
+version = "0.8.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "de477250187443e43ec401acaad2f6e76312d7e2a5d51d6a5e8160a5c5345626"
+checksum = "0e09703b23ff38ec2396cb7e80fd94c5f4232d64249c0640b23fb2944a4b03af"
 
 [[package]]
 name = "day-platform-macos"
-version = "0.8.8"
+version = "0.8.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "26ffa4a031a5606cd180f39334ed3343bedd175e0c7a390f61c901aa5cd7d83f"
+checksum = "daf731b06a348bc4d1d64476123d1ee13500a61bebdd528838dab3fa6061df3c"
 dependencies = [
  "day-core",
  "day-reactive",
@@ -681,18 +695,18 @@ dependencies = [
 
 [[package]]
 name = "day-platform-windows"
-version = "0.8.8"
+version = "0.8.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "0214683d8b17d695f040927b3bf8328d28e62494eb4d11323c9f7ba5fff94b4d"
+checksum = "5dae8aedb150ea119fd75a8ff08db91ec0b95f32bd7edb534d54c472e4623d01"
 dependencies = [
  "windows",
 ]
 
 [[package]]
 name = "day-process"
-version = "0.8.8"
+version = "0.8.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ddefb4df934940d12cd48f0502b21ba208a33361427153b21cdd85e7d67509c5"
+checksum = "29531ee00db83f78e066064514695c7a3c42b534d8950b542b5af7a710ae5e48"
 dependencies = [
  "linkme",
  "log",
@@ -700,9 +714,9 @@ dependencies = [
 
 [[package]]
 name = "day-reactive"
-version = "0.8.8"
+version = "0.8.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d078b4753d536b9f64265a5be165a8dcaf4cc8c365e7842b647760ccf5b55fd2"
+checksum = "e13ea1784d7a3ec6054b29d4434e958f98c071f9f61522ca68a36ca3e4bf6e34"
 dependencies = [
  "log",
  "slotmap",
@@ -710,9 +724,9 @@ dependencies = [
 
 [[package]]
 name = "day-script"
-version = "0.8.8"
+version = "0.8.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "56c9bc56df41c1364f15336cfd9dadd3fdc25d6ba36519671047938d03cfc7fc"
+checksum = "af8c773b78427c919c22f4286e42c003fe7ab1961d324e232afed94d0af2590e"
 dependencies = [
  "day-core",
  "day-localization-ui",
@@ -727,9 +741,9 @@ dependencies = [
 
 [[package]]
 name = "day-script-protocol"
-version = "0.8.8"
+version = "0.8.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4b654450c486278d30802b93af65548151f6c50f19b5a4e92b17d628fcf3cd79"
+checksum = "f6706ec28bf45de9ae7f160625e3416d87ad7d039132e086ce66118c8609380e"
 dependencies = [
  "serde",
  "serde_json",
@@ -738,9 +752,9 @@ dependencies = [
 
 [[package]]
 name = "day-spec"
-version = "0.8.8"
+version = "0.8.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6c5b6ec1461fdac674fd574791b485b40faea748dd214ad3090484986710d802"
+checksum = "09cefa9462912eada0fe55a6e5f54ad145688ddccc6df364f8363345624ad87b"
 dependencies = [
  "day-build",
  "day-fonts",
@@ -752,9 +766,9 @@ dependencies = [
 
 [[package]]
 name = "day-sqlite-worker"
-version = "0.4.4"
+version = "0.4.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "12f040578770b19ae9a0517ad0d0ad68f04d785ee7efc9e31b0c18176560cf6c"
+checksum = "86623c871a1fee7966defde630693d0a29388680a22c4364280f35f5bebe4be0"
 dependencies = [
  "cc",
  "log",
@@ -762,19 +776,20 @@ dependencies = [
 
 [[package]]
 name = "day-toolchain"
-version = "0.8.8"
+version = "0.8.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c8852d5192dab9474e601cab7b65362d76c717595db683a5b03e004633728562"
+checksum = "49c9f6fd7661d7798760ec950e0c8b48b0b17c5aff824af91b3fd6e3861d68da"
 
 [[package]]
 name = "day-toolkit-appkit"
-version = "0.8.8"
+version = "0.8.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "33da30c96083fddb665b25f2c091c5e743acbe79eb2d7cc98389e7dbd24d7eb3"
+checksum = "8290b107f6d2cef8454088f420dfdad57e74c9b5312b0e6a4ef042e80315b517"
 dependencies = [
  "block2",
  "cc",
  "day-build",
+ "day-canvas-apple",
  "day-core",
  "day-localization",
  "day-localization-ui",
@@ -794,9 +809,9 @@ dependencies = [
 
 [[package]]
 name = "day-toolkit-arkui"
-version = "0.8.8"
+version = "0.8.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "05b4a487ecc174d19d4970dbebe003e5d5fb7b908873288340291097fc9960c6"
+checksum = "ac443353d28c7f2a0d02f892259f3fee040f8bb2c26dee6e821e9c98eeaa9941"
 dependencies = [
  "day-bridge",
  "day-build",
@@ -815,9 +830,9 @@ dependencies = [
 
 [[package]]
 name = "day-toolkit-dom"
-version = "0.8.8"
+version = "0.8.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "0f6e9d58f2da81905a647a8d5573ca9b735b03110b46bba1cfc228f4140a80cd"
+checksum = "49ff47f939be929d7c00c0186f61517bd77099eb9eee345128f6ff5557f0ccdf"
 dependencies = [
  "day-core",
  "day-geometry",
@@ -831,9 +846,9 @@ dependencies = [
 
 [[package]]
 name = "day-toolkit-gtk"
-version = "0.8.8"
+version = "0.8.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "607ec2de9b86e874f885f3cf3d772c1fe966b8129f818a66c4d1e506bdce2220"
+checksum = "6a9258a7e67cc87567629bd828433ca7270cd39900878f4774fb9829d338d009"
 dependencies = [
  "cairo-rs",
  "day-core",
@@ -856,9 +871,9 @@ dependencies = [
 
 [[package]]
 name = "day-toolkit-material"
-version = "0.8.8"
+version = "0.8.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "aa4815ecb11f3137d3d518d54dd8543f8001ed010a7042851368ef2d45dacff7"
+checksum = "67946443e6b5910b5ab5238c87df3172bb8f7535340240b9da7ecec99a747700"
 dependencies = [
  "day-core",
  "day-localization",
@@ -873,9 +888,9 @@ dependencies = [
 
 [[package]]
 name = "day-toolkit-qt"
-version = "0.8.8"
+version = "0.8.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "02d72482cfea75dd025c936b10cc84faa3edadc108e78b8a04241f3c96f30df7"
+checksum = "c156aa84b7b735524cd91a2372f727486ef92386ea01abd2ab0609a4c2d64e4e"
 dependencies = [
  "day-core",
  "day-platform-linux",
@@ -889,21 +904,22 @@ dependencies = [
 
 [[package]]
 name = "day-toolkit-qt-sys"
-version = "0.8.8"
+version = "0.8.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e32f6b882f6e2b571bc9012564fd6dc7ad71f7fe3f5dd87f50101f3c4ba972e8"
+checksum = "7f5e39853c3fdbeca1936491ad419d98f3e7aa76fa946a89f619c4ef841a8ea6"
 dependencies = [
  "cc",
 ]
 
 [[package]]
 name = "day-toolkit-uikit"
-version = "0.8.8"
+version = "0.8.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "18476d8b5f52ffb0669eba4dd2f9bb8901166f5a5f7c1cd6053a1151a728055e"
+checksum = "84cfe4b8f8e759e3dc14ed22a80ea8509b0767256f68cab467216b26e538dbaf"
 dependencies = [
  "block2",
  "cc",
+ "day-canvas-apple",
  "day-core",
  "day-process",
  "day-reactive",
@@ -921,9 +937,9 @@ dependencies = [
 
 [[package]]
 name = "day-toolkit-winui"
-version = "0.8.8"
+version = "0.8.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "dfa2bf241dfb05225f28f6ee244d1d6640d44b93901cfe1b4939b6cfb83fe869"
+checksum = "87f97a5da8e5d8d9cba160f4057c722160817cd0547ec750dfb435a500e63533"
 dependencies = [
  "day-core",
  "day-localization",
@@ -937,9 +953,9 @@ dependencies = [
 
 [[package]]
 name = "day-toolkit-xaml-sys"
-version = "0.8.8"
+version = "0.8.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2173be8c4af982b52b12031e9bd4281bc91ba89cdd7c15c98d02e2c78561699f"
+checksum = "450dd719d9575f4e5380a6240fb1b05a518b8263c82154547b26b76f5ecbdf8b"
 dependencies = [
  "cc",
  "day-toolchain",
@@ -965,7 +981,7 @@ checksum = "c6232dd377dcc64799954cbd3a9bb882e9cdc1308ccd87b1c098f1fb2eaf82a8"
 dependencies = [
  "proc-macro2",
  "quote",
- "syn 3.0.12",
+ "syn 3.0.15",
 ]
 
 [[package]]
@@ -1082,7 +1098,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "54f0d287c53ffd184d04d8677f590f4ac5379785529e5e08b1c8083acdd5c198"
 dependencies = [
  "memchr",
- "thiserror 2.0.27",
+ "thiserror 2.0.30",
 ]
 
 [[package]]
@@ -1156,7 +1172,7 @@ checksum = "9fb9654ba8355388abeb8dcb4fc62f511300867002afc858860463bdd9fe0c44"
 dependencies = [
  "proc-macro2",
  "quote",
- "syn 3.0.12",
+ "syn 3.0.15",
 ]
 
 [[package]]
@@ -1326,7 +1342,7 @@ dependencies = [
  "heck",
  "proc-macro2",
  "quote",
- "syn 3.0.12",
+ "syn 3.0.15",
 ]
 
 [[package]]
@@ -1432,7 +1448,7 @@ dependencies = [
  "proc-macro-crate",
  "proc-macro2",
  "quote",
- "syn 3.0.12",
+ "syn 3.0.15",
 ]
 
 [[package]]
@@ -1956,7 +1972,7 @@ dependencies = [
  "jni-sys",
  "log",
  "simd_cesu8",
- "thiserror 2.0.27",
+ "thiserror 2.0.30",
  "windows-link 0.100.0",
 ]
 
@@ -1970,7 +1986,7 @@ dependencies = [
  "quote",
  "rustc_version",
  "simd_cesu8",
- "syn 3.0.12",
+ "syn 3.0.15",
 ]
 
 [[package]]
@@ -1994,9 +2010,9 @@ dependencies = [
 
 [[package]]
 name = "js-sys"
-version = "0.3.108"
+version = "0.3.109"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "33915f1f0a132c7128a9498205a2a52446ad796544e3e3b95dda059c48b7a849"
+checksum = "a1480b4ad6df5021934febb2496e2df2c0eaf8e9ae156d6abdf92aea7f95a111"
 dependencies = [
  "cfg-if",
  "futures-util",
@@ -2090,7 +2106,7 @@ checksum = "727a35e5aafc17c085ffc275143ba03972fc5678d0736301cf8bb477e6b35d2e"
 dependencies = [
  "proc-macro2",
  "quote",
- "syn 3.0.12",
+ "syn 3.0.15",
 ]
 
 [[package]]
@@ -2982,7 +2998,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c51c9ae4df8a7fba42103df5c621fa3c37eccf3a3c650879e90fc48b11cc192c"
 dependencies = [
  "hashbrown 0.16.1",
- "thiserror 2.0.27",
+ "thiserror 2.0.30",
 ]
 
 [[package]]
@@ -3023,9 +3039,9 @@ checksum = "cf54715a573b99ac80df0bc206da022bcd442c974952c7b9720069370852e21f"
 
 [[package]]
 name = "ryu"
-version = "1.0.23"
+version = "1.0.24"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9774ba4a74de5f7b1c1451ed6cd5285a32eddb5cccb8cc655a4e50009e06477f"
+checksum = "a0b8895c1ea5a2cc23198273983716ed391a85079b6e38dc29fcbe4a9e4afe94"
 
 [[package]]
 name = "seahash"
@@ -3072,14 +3088,14 @@ checksum = "b0ae7ca74a3d1f19b1f0505dd53c9be96d8f4b54175516764124da7422cfb85e"
 dependencies = [
  "proc-macro2",
  "quote",
- "syn 3.0.12",
+ "syn 3.0.15",
 ]
 
 [[package]]
 name = "serde_json"
-version = "1.0.157"
+version = "1.0.158"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "debc07d7854b58dfc9e9b75c1ed833dbc8fa7e5a1458fc0c7e33d217567eb9cc"
+checksum = "32677bed4724cf5acfc0a6e253be59bdf934239bd35e0e5f7c67966db69bf39a"
 dependencies = [
  "itoa",
  "memchr",
@@ -3164,9 +3180,9 @@ dependencies = [
 
 [[package]]
 name = "smallvec"
-version = "1.16.7"
+version = "1.16.8"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a45c9b37f353e2af7d6d19bee9af91fb0c46dec0cdf92fa014e882ee916cb56b"
+checksum = "b6aa7f1a21ff270100763253ce249fb77ec7838eb9cf1607f9ce5c900478484e"
 
 [[package]]
 name = "soup3"
@@ -3225,9 +3241,9 @@ dependencies = [
 
 [[package]]
 name = "syn"
-version = "3.0.12"
+version = "3.0.15"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b72eeaa69e2cd64084ba427a92c2838858189ee7942021345e2e5cedf20f3ae5"
+checksum = "6748d478e5cb88a3b8c8c10c8fc0923473780cb4dd5daab8a4218d868aa75347"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -3242,7 +3258,7 @@ checksum = "901704edd0dfe137f1987838ee4f259e4e063c31371bdb423f7ae38ec6f77f02"
 dependencies = [
  "proc-macro2",
  "quote",
- "syn 3.0.12",
+ "syn 3.0.15",
 ]
 
 [[package]]
@@ -3288,11 +3304,11 @@ dependencies = [
 
 [[package]]
 name = "thiserror"
-version = "2.0.27"
+version = "2.0.30"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ea02127266918ef4da7ab8c4599b7fbd21e7bc6627fc2454b9834b3a17cfb7c6"
+checksum = "e72bd5725cd8a3a56d81a92de131c7ee547b4197a9936e3002faa58f2ab4fbf9"
 dependencies = [
- "thiserror-impl 2.0.27",
+ "thiserror-impl 2.0.30",
 ]
 
 [[package]]
@@ -3308,13 +3324,13 @@ dependencies = [
 
 [[package]]
 name = "thiserror-impl"
-version = "2.0.27"
+version = "2.0.30"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8affb847cf9e2042115052c2c7103652ebffd3a83225849e2434b0266e7a0e1f"
+checksum = "8ae202eebd806adbad2b4f062a93543f8994f95f6fb710b3a6a57b4b1a3f6b38"
 dependencies = [
  "proc-macro2",
  "quote",
- "syn 3.0.12",
+ "syn 3.0.15",
  "unicode-ident",
 ]
 
@@ -3481,9 +3497,9 @@ checksum = "3a3b425286980a367278453f3b6d28cdcb134b574e5a35824a6ff5eebad50bb6"
 
 [[package]]
 name = "uuid"
-version = "1.30.0"
+version = "1.30.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "22fba122fa19a06b197404c06a270ca3f71336b6be37e3caacbb1f8060bd844b"
+checksum = "d565c3f46bc4b62bdbff868a5e8625e36af4ec6e6f1d95e4a0a224166335fdb7"
 dependencies = [
  "getrandom",
  "js-sys",
@@ -3510,9 +3526,9 @@ checksum = "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a"
 
 [[package]]
 name = "wasm-bindgen"
-version = "0.2.131"
+version = "0.2.132"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "18e5f814917065b8ddd19846d13f505774b4a5467eecb0bbe8d4b09212855868"
+checksum = "45cc1476b9a4c61ec1b19912bdf1ccd03c8a8e4484e12ee90bc00f2cff4c3cbb"
 dependencies = [
  "cfg-if",
  "rustversion",
@@ -3522,9 +3538,9 @@ dependencies = [
 
 [[package]]
 name = "wasm-bindgen-macro"
-version = "0.2.131"
+version = "0.2.132"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d872aa2e0562d356030319721e531a8ed7d9a5993665fdbec34164f39b91b1a8"
+checksum = "442b7d8178db108ec5dda5f8e685c98e3b424dd1117af8e63273b572d6e8234c"
 dependencies = [
  "quote",
  "wasm-bindgen-macro-support",
@@ -3532,22 +3548,22 @@ dependencies = [
 
 [[package]]
 name = "wasm-bindgen-macro-support"
-version = "0.2.131"
+version = "0.2.132"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7ee02243e690d838d8614750216a99a50c90d06273916bfe0fc863c708b95fe1"
+checksum = "5ba427587579bf98179c14059d8e1d2e5812770a37f20a65aeda29b9df624922"
 dependencies = [
  "bumpalo",
  "proc-macro2",
  "quote",
- "syn 3.0.12",
+ "syn 3.0.15",
  "wasm-bindgen-shared",
 ]
 
 [[package]]
 name = "wasm-bindgen-shared"
-version = "0.2.131"
+version = "0.2.132"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "dade1fafdb9d96e4fe7a4797eab844745770c213fed7782d44f9315167bc87b4"
+checksum = "c9813275f14911f6a1794500ec1287dae4bfc2943f50e85aa6b1e9db1af7ed60"
 dependencies = [
  "unicode-ident",
 ]
@@ -3795,7 +3811,7 @@ checksum = "ec8ebde2db3681e8c9980cc27822030e68752690ddfa9473e739aeb4dbde6d71"
 dependencies = [
  "proc-macro2",
  "quote",
- "syn 3.0.12",
+ "syn 3.0.15",
  "synstructure",
 ]
 
@@ -3816,7 +3832,7 @@ checksum = "f75b4683f6c7f45248d4d64056a24298c6281e0993356d7d1b4a1a962ef10d4a"
 dependencies = [
  "proc-macro2",
  "quote",
- "syn 3.0.12",
+ "syn 3.0.15",
  "synstructure",
 ]
 
@@ -3852,7 +3868,7 @@ checksum = "c3743ddbf47738d929cd1ae2e199d40d0162979dfe31aef8ae646d2bf00bf97a"
 dependencies = [
  "proc-macro2",
  "quote",
- "syn 3.0.12",
+ "syn 3.0.15",
 ]
 
 [[package]]
